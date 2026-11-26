@@ -120,6 +120,27 @@ async function getRow(env, table, id) {
   return row;
 }
 
+/* ---------- rules the data must keep ---------- */
+const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+/** Blacklisted members never go into a new introduction or suggestion. */
+async function refuseBlacklisted(env, ids) {
+  ids = [...new Set(ids.filter(Boolean))]; if (!ids.length) return;
+  const rows = (await env.DB.prepare(`SELECT id, first_name, last_name FROM members WHERE blacklisted = 1 AND id IN (${ids.map(() => '?').join(', ')})`).bind(...ids).all()).results;
+  if (rows.length) throw new HttpError(400, `${rows.map(r => `${r.first_name} ${r.last_name} (${r.id})`).join(' and ')} ${rows.length > 1 ? 'are' : 'is'} blacklisted and cannot be placed in an introduction or suggestion.`);
+}
+/** On create: both people are checked. On update: only people being newly placed in the pair. */
+async function checkPair(env, table, data, existing) {
+  if (table !== 'introductions' && table !== 'suggestions') return;
+  await refuseBlacklisted(env, ['member_a', 'member_b'].filter(k => k in data && (!existing || data[k] !== existing[k])).map(k => data[k]));
+}
+/** The Founder is never made inactive, and nobody is made inactive while members are still assigned to them. */
+async function checkTeamChange(env, existing, data) {
+  if (!('active' in data) || data.active) return;
+  if (existing.role === 'Founder') throw new HttpError(400, 'The Founder cannot be made inactive.');
+  const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM members WHERE matchmaker_id = ?').bind(existing.id).first()).n;
+  if (n) throw new HttpError(409, `Reassign ${existing.name}'s ${n} member${n > 1 ? 's' : ''} first.`);
+}
+
 /* ---------- routes ---------- */
 async function bootstrap(env, user) {
   const tables = {};
@@ -131,6 +152,7 @@ async function bootstrap(env, user) {
 }
 async function createRow(env, user, table, body) {
   const cfg = TABLES[table], data = await toColumns(env, table, body), cols = await columnsOf(env, table);
+  await checkPair(env, table, data, null);
   if (!cfg.auto) data.id = await nextId(env, cfg.prefix);
   if (cols.includes('created_by')) data.created_by = user.name;
   if (cols.includes('author_id') && !data.author_id) data.author_id = user.id;
@@ -140,8 +162,10 @@ async function createRow(env, user, table, body) {
   return json(await present(env, table, res), 201);
 }
 async function updateRow(env, user, table, id, body) {
-  await getRow(env, table, id);
+  const existing = await getRow(env, table, id);
   const data = await toColumns(env, table, body), keys = Object.keys(data), cols = await columnsOf(env, table);
+  await checkPair(env, table, data, existing);
+  if (table === 'team') await checkTeamChange(env, existing, data);
   const sets = keys.map(k => `${k} = ?`).concat(cols.includes('updated_at') ? ["updated_at = datetime('now')"] : []);
   const res = await env.DB.prepare(`UPDATE ${table} SET ${sets.join(', ')} WHERE id = ? RETURNING *`).bind(...keys.map(k => data[k]), id).first();
   await audit(env, user, table, id, 'update', Object.keys(body)).run();
@@ -162,6 +186,23 @@ async function convertEnquiry(env, user, id) {
   ]);
   return json({ member: await present(env, 'members', await getRow(env, 'members', memberId)), enquiry: await present(env, 'enquiries', await getRow(env, 'enquiries', id)) }, 201);
 }
+/** Accepting a suggestion opens an introduction and marks the suggestion, in one step. Nothing is sent to anyone. */
+async function acceptSuggestion(env, user, id, body) {
+  const s = await getRow(env, 'suggestions', id);
+  if (s.status !== 'To review') throw new HttpError(409, `${id} has already been decided (${s.status}).`);
+  await refuseBlacklisted(env, [s.member_a, s.member_b]);
+  const introId = await nextId(env, 'X'), b = body || {};
+  const curated = isDate(b.curated_on) ? b.curated_on : new Date().toISOString().slice(0, 10);
+  const blank = v => (v == null || String(v).trim() === '') ? null : String(v);
+  await env.DB.batch([
+    env.DB.prepare(`INSERT INTO introductions (id, curated_on, member_a, member_b, matchmaker_id, rationale, origin, card_a_url, card_b_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(introId, curated, s.member_a, s.member_b, blank(b.matchmaker_id) || user.id, blank(b.rationale) ?? s.rationale, 'From suggestion ' + id, blank(b.card_a_url), blank(b.card_b_url)),
+    env.DB.prepare("UPDATE suggestions SET status = 'Accepted', introduction_id = ? WHERE id = ?").bind(introId, id),
+    audit(env, user, 'introductions', introId, 'create', ['accepted from ' + id]),
+    audit(env, user, 'suggestions', id, 'update', ['status', 'introduction_id'])
+  ]);
+  return json({ introduction: await getRow(env, 'introductions', introId), suggestion: await getRow(env, 'suggestions', id) }, 201);
+}
 async function reveal(env, user, body) {
   need(user, 'reveal');
   const cfg = TABLES[body.table]; if (!cfg || !cfg.enc) throw new HttpError(400, 'Nothing to reveal on that table.');
@@ -176,6 +217,8 @@ export async function onRequest(ctx) {
   catch (e) {
     if (e instanceof HttpError) return fail(e.status, e.message);
     const msg = String(e && e.message || e);
+    const dup = /UNIQUE constraint failed: (\w+)\.(\w+)/.exec(msg);
+    if (dup) return fail(400, `That ${dup[2].replace(/_/g, ' ')} is already used by another ${dup[1] === 'team' ? 'person on the team' : 'record'}.`);
     if (/FOREIGN KEY|CHECK constraint|UNIQUE constraint|NOT NULL/.test(msg)) return fail(400, 'That could not be saved: ' + msg.replace(/^.*?: /, ''));
     console.error(e); return fail(500, 'Something went wrong on the server.');
   }
@@ -206,12 +249,14 @@ async function route({ request, env, params }) {
 
     const cfg = TABLES[a]; if (!cfg) return fail(404, 'Not found.');
     if (a === 'enquiries' && b && c === 'convert' && method === 'POST') { need(user, 'edit'); return convertEnquiry(env, user, b); }
+    if (a === 'suggestions' && b && c === 'accept' && method === 'POST') { need(user, 'intro'); return acceptSuggestion(env, user, b, body); }
     if (method === 'GET') { need(user, cfg.read || 'view'); return json(b ? await present(env, a, await getRow(env, a, b)) : await listRows(env, a)); }
     if (cfg.readOnly) return fail(405, 'This log cannot be changed.');
     if (method === 'POST' && !b) { need(user, cfg.write); return createRow(env, user, a, body); }
     if (cfg.appendOnly) return fail(405, 'Entries in this log cannot be changed or removed.');
     if (method === 'PATCH' && b) { need(user, cfg.write); return updateRow(env, user, a, b, body); }
-    if (method === 'DELETE' && b) { need(user, 'del'); await getRow(env, a, b);
+    if (method === 'DELETE' && b) { need(user, 'del'); const row = await getRow(env, a, b);
+      if (a === 'team' && row.role === 'Founder') throw new HttpError(400, 'The Founder cannot be removed.');
       await env.DB.batch([env.DB.prepare(`DELETE FROM ${a} WHERE id = ?`).bind(b), audit(env, user, a, b, 'delete', null)]); return json({ ok: true }); }
     return fail(405, 'Method not allowed.');
 }

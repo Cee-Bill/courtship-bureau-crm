@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "wrangler pages dev public --port 8788",
     "db:local": "wrangler d1 execute courtship-bureau-crm --local --file db/schema.sql && wrangler d1 execute courtship-bureau-crm --local --file db/seed.sql",
+    "db:reset": "rm -rf .wrangler/state/v3/d1 && npm run db:local",
     "seed": "node scripts/make-seed.mjs",
     "test": "node test/api.test.mjs http://localhost:8788"
   },

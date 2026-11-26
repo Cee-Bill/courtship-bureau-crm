@@ -12,6 +12,8 @@ Approved clickable prototype: https://claude.ai/artifact/DHyM4YogBh6BTHSEQhFb32 
 - **Contact details:** emails and phone numbers are AES-GCM encrypted in the database (`DATA_KEY` secret), masked in every list, and shown only through `POST /api/reveal`, which writes to `access_log`.
 - **Audit:** every create, update and delete is written to `audit_log` (who, which record, which fields). Logs cannot be edited through the API.
 - **Configuration:** tunable numbers in `settings`, dropdown values in `lists`, roles and permissions in `roles`. Nothing is hard-coded in the interface.
+- **Interface:** plain HTML, CSS and JavaScript modules in `public/`, no framework and no build step. `js/api.js` is the only file that knows database field names (the mapping lives there); `js/derive.js` works out every summary (follow-ups, introduction track, Next line, counts, retention) from the records each time; `js/views.js` draws the screens; `js/actions.js` saves every change through the API before the page changes. `_headers` sets the security headers.
+- **API rules added in Stage 2:** blacklisted members are refused when an introduction or suggestion is created, or when someone new is placed in one (existing introductions can still be updated and closed). `POST /api/suggestions/:id/accept` opens the introduction and marks the suggestion in one step (body: `matchmaker_id`, `rationale`, `card_a_url`, `card_b_url`, optional `curated_on`). Team members are made inactive, not deleted; the Founder can never be made inactive or removed, and nobody is made inactive while members are assigned to them. No existing endpoint or field name changed.
 
 ## Data rules agreed with the founder
 - Gender is Female or Male. No photographs or portraits are stored or shown.
@@ -24,8 +26,8 @@ Approved clickable prototype: https://claude.ai/artifact/DHyM4YogBh6BTHSEQhFb32 
 - Deleting a member erases everything attached to them (privacy erasure) and unlinks their enquiry.
 
 ## Stages
-1. **Database and secure API — done, 31 of 31 local tests passing** (`test/api.test.mjs`).
-2. Interface: move the approved prototype onto the API (replace sample data with live data and saved changes).
+1. **Database and secure API — done.**
+2. **Interface on the live API — done, 49 of 49 local tests passing** (`test/api.test.mjs`).
 3. Go live: create the D1 database, Access application and `crm.courtshipbureau.ca` in Cloudflare; set secrets.
 4. Import the existing workbook (one time), then freeze it.
 5. Repoint the two enquiry Apps Scripts to write to the CRM; agent connector.
@@ -37,7 +39,8 @@ The remaining build is handed to the code agent; see `HANDOFF_PROMPT.md`. The ap
 
 ## Run locally
     npm install
-    npm run db:local
+    npm run db:reset     # empty local database with the starting configuration (tests need a fresh one)
     printf 'DEV_USER=founder@courtshipbureau.ca\nDATA_KEY=%s\n' "$(head -c 32 /dev/urandom | base64)" > .dev.vars
     npm run dev          # then, in another terminal:
     npm test
+    node scripts/local-sample.mjs   # optional: invented sample people for checking screens (local only; reset first)

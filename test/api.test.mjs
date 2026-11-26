@@ -71,10 +71,62 @@ r = await call('PUT', 'roles/Events%20Coordinator', { permissions: ['view'] });
 check('add a new role', r.status === 200, r);
 r = await call('POST', 'team', { name: 'New Matchmaker', email: 'mm@example.com', role: 'Matchmaker', takes_members: true });
 check('add a team member', r.status === 201 && /^T\d{4}$/.test(r.data.id) && r.data.takes_members === 1, r);
+const mm = r.data;
+r = await call('POST', 'team', { name: 'Same Email', email: 'mm@example.com', role: 'Matchmaker' });
+check('a sign-in email already on the team is refused in plain words', r.status === 400 && r.data.error === 'That email is already used by another person on the team.', r);
 r = await call('DELETE', 'roles/Matchmaker');
 check('cannot remove a role someone holds', r.status === 409, r);
 r = await call('PUT', 'roles/Founder', { permissions: [] });
 check('Founder role is protected', r.status === 400, r);
+
+// blacklist rule: never placed in a new introduction or suggestion; earlier introductions can still be closed
+r = await call('POST', 'members', { first_name: 'Barred', last_name: 'Example', gender: 'Female' }); const barred = r.data;
+r = await call('POST', 'members', { first_name: 'Third', last_name: 'Example', gender: 'Male' }); const mem3 = r.data;
+const intro2 = (await call('POST', 'introductions', { curated_on: '2026-11-21', member_a: barred.id, member_b: mem3.id, origin: 'Added by hand' })).data;
+const sugBarred = (await call('POST', 'suggestions', { proposed_on: '2026-11-21', member_a: barred.id, member_b: mem2.id, rationale: 'Test' })).data;
+await call('PATCH', 'members/' + barred.id, { blacklisted: true, blacklist_reason: 'Test reason', blacklisted_on: '2026-11-21' });
+r = await call('POST', 'introductions', { curated_on: '2026-11-21', member_a: barred.id, member_b: mem2.id });
+check('a blacklisted member cannot be placed in a new introduction', r.status === 400 && /blacklisted/.test(r.data.error), r);
+r = await call('POST', 'suggestions', { proposed_on: '2026-11-21', member_a: mem3.id, member_b: barred.id, rationale: 'Test' });
+check('a blacklisted member cannot be placed in a new suggestion', r.status === 400 && /blacklisted/.test(r.data.error), r);
+r = await call('PATCH', 'introductions/' + intro.id, { member_b: barred.id });
+check('a blacklisted member cannot be swapped into an existing introduction', r.status === 400, r);
+r = await call('PATCH', 'introductions/' + intro2.id, { outcome: 'Withdrawn', closed_on: '2026-11-22' });
+check('an introduction from before the blacklisting can still be updated and closed', r.status === 200 && r.data.outcome === 'Withdrawn', r);
+r = await call('POST', `suggestions/${sugBarred.id}/accept`, { rationale: 'Test' });
+check('a suggestion that now includes a blacklisted member cannot be accepted', r.status === 400, r);
+
+// accepting a suggestion opens an introduction in one step, using the accept form
+const sug = (await call('POST', 'suggestions', { proposed_on: '2026-11-21', member_a: mem.id, member_b: mem3.id, rationale: 'Proposed reason', grounds: [['Family-centred', 'strong']] })).data;
+check('propose a suggestion', /^R\d{4}$/.test(sug.id) && sug.status === 'To review' && JSON.parse(sug.grounds)[0][1] === 'strong', sug);
+r = await call('POST', `suggestions/${sug.id}/accept`, { rationale: 'x' }, 'claude-agent');
+check('agent cannot accept a suggestion', r.status === 403, r);
+r = await call('POST', `suggestions/${sug.id}/accept`, { matchmaker_id: 'T0001', rationale: 'Accepted reason', card_a_url: 'https://www.canva.com/design/example-a', card_b_url: '', curated_on: '2026-11-22' });
+const acc = r.data || {}, ai = acc.introduction || {};
+check('accepting a suggestion opens an introduction from the form', r.status === 201 && ai.member_a === mem.id && ai.member_b === mem3.id && ai.rationale === 'Accepted reason' && ai.origin === 'From suggestion ' + sug.id && ai.card_a_url === 'https://www.canva.com/design/example-a' && ai.card_b_url === null && ai.matchmaker_id === 'T0001' && ai.curated_on === '2026-11-22' && ai.a_response === 'Pending' && ai.b_response === 'Pending', r);
+check('the suggestion is marked accepted and linked to the introduction', acc.suggestion && acc.suggestion.status === 'Accepted' && acc.suggestion.introduction_id === ai.id, acc);
+r = await call('POST', `suggestions/${sug.id}/accept`, { rationale: 'Again' });
+check('a suggestion cannot be accepted twice', r.status === 409, r);
+
+// team: inactive instead of deleted
+const assigned = (await call('POST', 'members', { first_name: 'Assigned', last_name: 'Example', gender: 'Female', matchmaker_id: mm.id })).data;
+r = await call('PATCH', 'team/' + mm.id, { active: false });
+check('a person with members assigned cannot be made inactive', r.status === 409 && /Reassign/.test(r.data.error), r);
+await call('PATCH', 'members/' + assigned.id, { matchmaker_id: 'T0001' });
+r = await call('PATCH', 'team/' + mm.id, { active: false });
+check('once their members are reassigned, a person can be made inactive', r.status === 200 && r.data.active === 0, r);
+r = await call('GET', 'bootstrap', null, 'mm@example.com');
+check('an inactive person cannot sign in', r.status === 403, r);
+r = await call('PATCH', 'team/T0001', { active: false });
+check('the Founder cannot be made inactive', r.status === 400, r);
+r = await call('DELETE', 'team/T0001');
+check('the Founder cannot be removed', r.status === 400, r);
+
+// incidents register
+r = await call('POST', 'incidents', { detected_on: '2026-11-21', type: 'B - Member Complaint', description: 'Invented test complaint', stage: 'Detect', lawyer_notified: false });
+check('record an incident', r.status === 201 && /^A\d{4}$/.test(r.data.id) && r.data.lawyer_notified === 0, r);
+r = await call('POST', 'incidents', { detected_on: '2026-11-21', type: 'Other' }, 'claude-agent');
+check('agent cannot record an incident', r.status === 403, r);
 
 // logs
 r = await call('PATCH', 'audit_log/1', { action: 'x' });
