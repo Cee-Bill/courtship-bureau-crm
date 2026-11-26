@@ -1,0 +1,13 @@
+name = "courtship-bureau-crm"
+compatibility_date = "2026-09-01"
+pages_build_output_dir = "public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "courtship-bureau-crm"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"   # filled in when the database is created in Cloudflare
+
+# Set in the Cloudflare dashboard (never in this file):
+#   DATA_KEY            secret, 32 random bytes in base64 — encrypts emails and phone numbers
+#   ACCESS_TEAM_DOMAIN  e.g. courtshipbureau.cloudflareaccess.com
+#   ACCESS_AUD          the Access application's audience tag

@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Courtship Bureau CRM Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: navy rail of sections beside a cream working desk; white ledger cards; colour is reserved for data and state; gold marks a match. */
+:root{
+  color-scheme: light;
+  --navy:#0A1628; --navy-2:#1B2A4E; --gold:#B8924A; --gold-on-navy:#D0A85C;
+  --cream:#FAF7F2; --paper:#FFFFFF; --ink:#2C2C2C; --muted:#6A6459; --rule:#E7E0D3; --mute-on-navy:#9AA6BE;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#6250d6; --s8:#e34948; --s0:#8a8578;
+  --good:#0ca30c; --warning:#fab219; --serious:#ec835a; --critical:#d03b3b;
+  --display:"Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  --body:"Lora", Georgia, "Times New Roman", serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance;color:var(--navy)}
+h1{font-size:34px;line-height:1.1}
+h2{font-size:23px;line-height:1.2}
+h3{font-size:19px}
+a{color:var(--navy-2);text-underline-offset:3px}
+.num{font-variant-numeric:tabular-nums}
+
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100%}
+.rail{background:var(--navy);color:#fff;padding:22px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{padding:0 8px 14px;border-bottom:1px solid rgba(208,168,92,.35)}
+.brand img{display:block;margin:0 0 10px}
+.brand img{display:block;margin:0 0 10px}
+.brand img{display:block;margin:0 0 10px}
+.brand b{display:block;font-family:var(--display);font-size:22px;font-weight:600;color:var(--gold-on-navy);line-height:1.1}
+.brand span{font-size:12px;color:var(--mute-on-navy);letter-spacing:.08em;text-transform:uppercase}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;color:#E8ECF4;text-decoration:none;font-size:15px;border-left:3px solid transparent}
+.nav a:hover{background:rgba(255,255,255,.06)}
+.nav a[aria-current="page"]{background:var(--navy-2);border-left-color:var(--gold-on-navy);color:#fff}
+.nav .count{font-size:12px;color:var(--mute-on-navy)}
+.nav .sep{height:1px;background:rgba(255,255,255,.12);margin:6px 8px}
+.rail .who{margin-top:auto;font-size:13px;color:var(--mute-on-navy);padding:0 8px}
+.rail .who b{display:block;color:#fff;font-weight:500}
+
+main{min-width:0;padding:22px 28px 60px}
+.sample{background:#FFF6DF;border:1px solid #EBD9A8;border-radius:6px;padding:8px 12px;font-size:13.5px;margin-bottom:18px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:18px}
+.head p{margin:4px 0 0;color:var(--muted);max-width:65ch}
+.kicker{font-style:italic;color:var(--gold);font-size:14px}
+.btn{background:var(--navy);color:#fff;border:1px solid var(--navy);border-radius:6px;padding:8px 14px;font-size:14px}
+.btn.ghost{background:transparent;color:var(--navy);border-color:#C9C0AE}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn.danger{background:transparent;color:#A32626;border-color:#D9A3A3}
+.btn.small{padding:4px 9px;font-size:13px}
+.btn:hover:not(:disabled){filter:brightness(1.15)}
+.btn.ghost:hover:not(:disabled),.btn.danger:hover{background:#F1EBDF;filter:none}
+
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:16px 18px;min-width:0}
+.card > header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.card > header small{color:var(--muted);font-size:13px}
+.src{font-size:12px;color:var(--muted);margin:10px 0 0;padding-top:8px;border-top:1px dotted var(--rule)}
+.src::before{content:"Source: ";font-style:italic}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:16px}
+.kpi{border-top:3px solid var(--gold)}
+.kpi .v{font-family:var(--display);font-size:40px;font-weight:600;color:var(--navy);line-height:1}
+.kpi .l{font-size:13.5px;color:var(--muted);margin-top:4px}
+.kpi.alert{border-top-color:var(--critical)} .kpi.warn{border-top-color:var(--warning)} .kpi.ok{border-top-color:var(--good)}
+.widgets{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.widgets .wide{grid-column:1/-1}
+
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px 2px 7px;border-radius:999px;font-size:13px;white-space:nowrap;background:color-mix(in srgb,var(--c,#8a8578) 15%,#fff);border:1px solid color-mix(in srgb,var(--c,#8a8578) 40%,#fff);color:var(--ink)}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c,#8a8578)}
+.pill.block{background:#2C2C2C;border-color:#2C2C2C;color:#fff} .pill.block::before{background:var(--critical)}
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap}
+.flag i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--c);color:#fff;font-size:11px;font-family:Arial,sans-serif}
+.flag.warning i{color:#3b2a00}
+
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar-row{display:grid;grid-template-columns:118px 1fr 34px;align-items:center;gap:10px;font-size:13.5px}
+.bar-row .track{background:#F3EEE4;border-radius:4px;height:16px;overflow:hidden}
+.bar-row .fill{height:100%;border-radius:0 4px 4px 0;background:var(--c,var(--s1));min-width:2px}
+.bar-row .n{text-align:right}
+.cols{position:relative;height:190px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:end;gap:6px;padding:14px 0 0 26px;border-bottom:1px solid #CFC6B4}
+.cols .gridline{position:absolute;left:26px;right:0;border-top:1px dashed #E9E2D5}
+.cols .tick{position:absolute;left:0;font-size:11.5px;color:var(--muted);transform:translateY(-50%)}
+.col{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.col .b{width:70%;max-width:26px;background:var(--s1);border-radius:4px 4px 0 0;min-height:2px}
+.col .lab{position:absolute;bottom:calc(var(--h) + 3px);font-size:12px;color:var(--ink)}
+.xlabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;padding-left:26px;font-size:11.5px;color:var(--muted);text-align:center;margin-top:4px}
+.stack{display:flex;height:18px;border-radius:4px;overflow:hidden;gap:2px;background:#fff}
+.stack span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin-bottom:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+#tip{position:fixed;z-index:50;background:var(--navy);color:#fff;font-size:13px;padding:6px 9px;border-radius:5px;pointer-events:none;max-width:240px;display:none}
+
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-weight:600;text-align:left;font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid #CFC6B4;white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+tr.click{cursor:pointer} tr.click:hover td{background:#FBF8F1}
+tr.blocked td{background:#F6F3EE;color:#7b756a}
+td .sub,.sub{display:block;color:var(--muted);font-size:13px}
+td.note{min-width:220px;max-width:420px}
+.id{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.filters input[type=search]{flex:1 1 200px}
+input[type=search],input[type=text],input[type=number],input[type=email],input[type=date],input[type=time],input[type=password],select,textarea{border:1px solid #C9C0AE;border-radius:6px;padding:7px 9px;background:#fff;max-width:100%}
+select.inline{padding:3px 6px;font-size:13.5px}
+select.st{border-left:6px solid var(--c,#8a8578);background:color-mix(in srgb,var(--c,#8a8578) 9%,#fff)}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:var(--muted)}
+.pager button{border:1px solid #C9C0AE;background:#fff;border-radius:6px;width:34px;height:30px;font-size:16px;line-height:1}
+.empty{color:var(--muted);font-style:italic;padding:14px 0;margin:0}
+ul.plain{list-style:none;margin:0;padding:0}
+ul.plain li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule)}
+ul.plain li:last-child{border-bottom:0}
+.masked{letter-spacing:.05em;color:var(--muted)}
+
+.record{display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:start}
+dl.facts{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:10px 0 0;font-size:14px;align-items:center}
+dl.facts dt{color:var(--muted)} dl.facts dd{margin:0;min-width:0}
+dl.facts select{width:100%}
+.banner{background:#2C2C2C;color:#fff;border-radius:6px;padding:10px 12px;font-size:14px;margin:10px 0}
+.banner b{color:#FFB4B4}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #CFC6B4;margin-bottom:14px}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 12px;font-size:14.5px;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--navy);border-bottom-color:var(--gold);font-weight:600}
+.entry{padding:12px 0;border-bottom:1px solid var(--rule)}
+.entry:last-child{border-bottom:0}
+.entry .meta,.meta{font-size:13px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:3px}
+.rowact{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* introduction journey */
+.journey{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px 0}
+.journey li{position:relative;padding:28px 6px 0 0;font-size:12.5px;color:var(--muted)}
+.journey li::before{content:"";position:absolute;top:10px;left:0;right:0;height:2px;background:#DDD5C5}
+.journey li .dot{position:absolute;top:0;left:0;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #C9C0AE;display:grid;place-items:center;font-size:11px;font-family:Arial,sans-serif;color:var(--muted)}
+.journey li b{display:block;color:var(--ink);font-weight:600;font-size:13px}
+.journey li.done::before{background:var(--navy)}
+.journey li.done .dot{background:var(--navy);border-color:var(--navy);color:#fff}
+.journey li.now .dot{border-color:var(--gold);color:var(--navy);box-shadow:0 0 0 3px rgba(184,146,74,.25)}
+.journey li.bad .dot{background:var(--critical);border-color:var(--critical);color:#fff}
+.journey li.off{opacity:.4}
+.journey li.match.done .dot{background:var(--gold);border-color:var(--gold);width:26px;height:26px;top:-2px;font-size:13px}
+.journey li.match.done b{color:var(--gold);font-family:var(--display);font-size:17px;line-height:1.1}
+.matchline{display:inline-flex;align-items:center;gap:8px;background:var(--navy);color:var(--gold-on-navy);font-family:var(--display);font-size:19px;font-weight:600;padding:4px 14px;border-radius:4px;letter-spacing:.02em}
+.said{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.said > div{border-left:3px solid var(--gold);padding:2px 0 2px 12px}
+.said q{display:block;font-style:italic;font-size:15.5px;quotes:"\201C" "\201D";margin-top:4px}
+.said .who{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+
+/* matches page */
+.hero{background:var(--navy);color:#fff;border-radius:10px;padding:26px 28px;margin-bottom:18px;border-bottom:4px solid var(--gold);display:flex;flex-wrap:wrap;gap:20px 40px;align-items:flex-end;justify-content:space-between}
+.hero h1{color:#fff;font-size:40px} .hero .kicker{color:var(--gold-on-navy)} .hero p{color:var(--mute-on-navy);margin:6px 0 0;max-width:52ch}
+.hero .stats{display:flex;gap:28px;flex-wrap:wrap}
+.hero .stats div b{display:block;font-family:var(--display);font-size:50px;line-height:1;color:var(--gold-on-navy);font-weight:600}
+.hero .stats div span{font-size:13px;color:var(--mute-on-navy)}
+.matchcard{background:#fff;border:1px solid var(--gold);border-radius:8px;padding:0;overflow:hidden;margin-bottom:16px}
+.matchcard .top{background:linear-gradient(#FBF6EA,#fff);padding:18px 22px 12px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.matchcard .names{font-family:var(--display);font-size:32px;font-weight:600;color:var(--navy);line-height:1.1}
+.matchcard .names em{font-style:italic;color:var(--gold);font-weight:500;padding:0 4px}
+.matchcard .body{padding:6px 22px 18px}
+
+/* suggestions */
+.pair{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin:8px 0}
+.pair .p{background:#FBF8F1;border:1px solid var(--rule);border-radius:6px;padding:10px 12px}
+.pair .amp{font-family:var(--display);font-style:italic;font-size:26px;color:var(--gold)}
+.ground{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:3px;margin:3px 4px 3px 0}
+.ground.strong{background:var(--navy);color:#FAF7F2;border:1px solid var(--navy)}
+.ground.shared{border:1px solid var(--gold);color:var(--navy)}
+.ground.explore{border:1px dashed #9a927f;color:var(--muted)}
+
+/* calendar */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{background:#fff;border:1px solid var(--rule);border-radius:8px;min-height:150px;padding:8px}
+.day.today{border-color:var(--gold);box-shadow:inset 0 3px 0 var(--gold)}
+.day h3{font-size:16px;margin-bottom:6px} .day h3 small{font-family:var(--body);font-size:12px;color:var(--muted);font-weight:400}
+.ev{border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 9%,#fff);border-radius:4px;padding:5px 7px;font-size:12.5px;margin-bottom:6px}
+.ev b{display:block;font-size:13px} .ev.noshow{text-decoration:line-through;opacity:.7}
+
+.config{grid-template-columns:repeat(2,minmax(0,1fr))}
+.field{display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.field:last-child{border-bottom:0}
+.field label small{display:block;color:var(--muted);font-size:13px}
+.field input{width:100%}
+.listed{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.listed span{display:inline-flex;align-items:center;gap:6px;background:#F3EEE4;border-radius:999px;padding:3px 6px 3px 11px;font-size:13.5px}
+.listed button{border:0;background:#fff;border-radius:50%;width:20px;height:20px;line-height:1;font-size:13px;color:var(--muted)}
+.addrow{display:flex;gap:6px} .addrow input{flex:1;min-width:0}
+details.list{border-bottom:1px solid var(--rule);padding:8px 0}
+details.list:last-child{border-bottom:0}
+details.list summary{cursor:pointer;font-weight:600}
+details.list summary small{font-weight:400;color:var(--muted)}
+.swatch{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:8px;vertical-align:-1px}
+
+.scrim{position:fixed;inset:0;background:rgba(10,22,40,.55);display:none;align-items:flex-start;justify-content:center;padding:6vh 16px;z-index:40;overflow:auto}
+.scrim.open{display:flex}
+.dialog{background:#fff;border-radius:10px;max-width:560px;width:100%;padding:20px 22px;border-top:4px solid var(--gold)}
+.dialog p{color:var(--muted);font-size:14px;margin:6px 0 0}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--muted)}
+.form .full{grid-column:1/-1}
+.form input,.form select,.form textarea{width:100%;color:var(--ink)}
+.actions{display:flex;justify-content:flex-end;gap:8px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:9px 16px;border-radius:6px;font-size:14px;z-index:60;display:none;max-width:90vw}
+
+tbody tr:nth-child(even) td{background:#FAF6EE}
+tbody tr.click:hover td{background:#F1E9D8}
+tbody tr.blocked td{background:#EFEBE4}
+.icard{background:#fff;border:1px solid #D9D0BE;border-radius:8px;margin-bottom:18px;overflow:hidden;box-shadow:0 1px 0 rgba(10,22,40,.04)}
+.icard > .bar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;background:#F4EFE5;padding:11px 16px;border-bottom:1px solid var(--rule);border-left:6px solid var(--navy)}
+.icard.match > .bar{border-left-color:var(--gold);background:#FBF4E3}
+.icard.stopped > .bar{border-left-color:#B9B2A4}
+.icard.stopped{background:#FCFBF8}
+.icard > .in{padding:12px 18px 16px}
+.pairname{font-family:var(--display);font-size:22px;font-weight:600;margin-left:6px}
+.pairname i{color:var(--gold);font-weight:500}
+.pairname a{text-decoration:none;color:var(--navy)} .pairname a:hover{text-decoration:underline}
+.next{background:#FFF9E8;border:1px solid #EBD9A8;border-left:4px solid var(--gold);border-radius:6px;padding:8px 12px;margin:10px 0;font-size:14px;max-width:75ch}
+.syncbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#F4EFE5;border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:13.5px}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .rail{position:sticky;top:0;height:auto;z-index:20;padding:10px 12px 0;gap:8px}
+  .brand{border:0;padding:0 4px;display:flex;align-items:center;gap:10px} .brand img{height:30px;width:auto;margin:0} .brand b{font-size:19px;display:inline} .brand span{display:none}
+  .nav{flex-direction:row;overflow-x:auto;gap:0}
+  .nav a{border-left:0;border-bottom:3px solid transparent;border-radius:0;white-space:nowrap;padding:8px 10px}
+  .nav a[aria-current="page"]{border-bottom-color:var(--gold-on-navy);background:none}
+  .nav .count,.nav .sep,.rail .who{display:none}
+  main{padding:16px 16px 60px}
+  h1{font-size:28px} .hero h1{font-size:32px} .hero{padding:20px}
+  .widgets,.config,.record,.said{grid-template-columns:1fr}
+  .bar-row{grid-template-columns:96px 1fr 30px}
+  .form{grid-template-columns:1fr}
+  .journey{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
+  .week{grid-template-columns:1fr} .day{min-height:0}
+  .pair{grid-template-columns:1fr} .pair .amp{text-align:center;line-height:.6}
+  .matchcard .names{font-size:26px}
+}
+@media (prefers-reduced-motion:no-preference){.fill,.col .b{transition:width .3s,height .3s}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand"><img src="data:image/png;base64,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" alt="The Courtship Bureau monogram" width="74" height="84"><b>The Courtship Bureau</b> <span>Member records</span></div>
+    <nav class="nav" id="nav" aria-label="Sections"></nav>
+    <div class="who"><b>Cybill Jardi</b>Founder · full access</div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="tip" role="tooltip"></div>
+<div class="scrim" id="scrim"><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TODAY = new Date(); TODAY.setHours(0,0,0,0);
+const DAY = 86400000;
+const ago = n => new Date(TODAY.getTime() - n*DAY);
+const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const T = iso(TODAY);
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const fmt = s => { if(!s) return '—'; const d = new Date(s+'T00:00:00'); return d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear(); };
+const short = s => { const d = new Date(s+'T00:00:00'); return d.getDate()+' '+MONTHS[d.getMonth()]; };
+const daysSince = s => Math.round((TODAY - new Date(s+'T00:00:00'))/DAY);
+const pad = (n, w=4) => String(n).padStart(w,'0');
+const stamp = () => { const n = new Date(); return T+' '+pad(n.getHours(),2)+':'+pad(n.getMinutes(),2); };
+let seed = 20261121;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed>>>15, 1|seed); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; };
+const pick = a => a[Math.floor(rnd()*a.length)];
+const weighted = pairs => { let r = rnd()*pairs.reduce((s,p)=>s+p[1],0); for(const p of pairs){ if((r-=p[1])<0) return p[0]; } return pairs[0][0]; };
+const nextId = (arr, prefix) => prefix+pad(arr.reduce((m,x)=>Math.max(m, +String(x.id).slice(1)||0),0)+1);
+
+/* ---------- configuration (all editable on the Configuration screen) ---------- */
+const PERMS = [['view','See member records'],['edit','Edit members and enquiries'],['notes','Read and write matchmaker notes'],['reveal','Reveal contact details'],['intro','Accept suggestions and run introductions'],['pay','Record payments'],['backup','See and run backups'],['config','Change configuration, roles and team'],['del','Delete records']];
+const settings = {
+  retention:{afterPurposeMonths:3, dormancyMonths:24, incidentYears:7},
+  followup:{due:14, high:19, critical:24, staleNewDays:3, silentProspectMax:1},
+  fees:{verification:150, privateSearch:1299, termMonths:6, minIntros:2},
+  display:{rows:6, tableRows:12},
+  privacy:{revealMinutes:10},
+  backup:{hour:2, keepDays:30},
+  sync:{minutes:15},
+  roles:{Founder:PERMS.map(p=>p[0]), Matchmaker:['view','edit','notes','reveal','intro'], Administrator:['view','edit','pay','backup'], Assistant:['view','edit']},
+  lists:{
+    'Enquiry statuses':['New','Acknowledged','Call Booked','Call Completed','Intake Sent','Proceeding','Declined','Lost Contact','Closed'],
+    'Enquiry sources':['Website Form','Direct Email','Phone','Instagram','TikTok','LinkedIn','Facebook','YouTube','Referral - Friend','Referral - Family','Referral - Other','Other'],
+    'Member statuses':['Enquiry','In Onboarding','Active','Paused','Dormant','Ended','Terminated'],
+    'Services':['Registry','Private Search','Introductions Evening guest'],
+    'Cities':['Calgary','Edmonton','Vancouver','Toronto','Lagos','Abuja','Accra'],
+    'Age bands':['25-29','30-34','35-39','40-44','45-49','50+'],
+    'Contact channels':['Email','Phone','Video Call','In Person','Text','Other'],
+    'Meeting types':['Discovery call','Intake conversation','Follow-up conversation','Debrief','Introductions Evening interview'],
+    'Meeting statuses':['Scheduled','Held','No-show','Rescheduled','Cancelled'],
+    'Note types':['Curation Insight','Member Update','Preference Change','Flag','Watch-Point','Conversation Summary','Other'],
+    'Verification statuses':['Not Started','In Progress','Cleared','Flagged','Failed'],
+    'Debrief options':['A - Yes more please','B - Curious not certain','C - Warm not romantic','D - No','Did Not Respond'],
+    'Payment types':['Verification fee','Private Search · instalment 1 of 3','Private Search · instalment 2 of 3','Private Search · instalment 3 of 3','Introductions Evening ticket','Other'],
+    'Call methods outside Google':['Phone','In person','Other video call'],
+    'Introduction outcomes':['Continuing','Closed - Mutual No','Closed - Mixed','Closed - Unresponsive','Withdrawn'],
+    'Sensitive document types':['ID Document','Signed Service Agreement','Signed Consent Form','Signed Code of Conduct','Financial Record','Other Sensitive'],
+    'Incident types':['A - Data/Security Breach','B - Member Complaint','C - Misconduct Allegation','D - Safety Concern','Other']
+  },
+  team:[
+    {id:'T1', name:'Cybill Jardi', role:'Founder', takes:true, color:'var(--s1)'},
+    {id:'T2', name:'Sample Matchmaker', role:'Matchmaker', takes:true, color:'var(--s3)'},
+    {id:'T3', name:'Claude agent', role:'Assistant', takes:false, color:'var(--s7)'}
+  ],
+  widgets:[
+    {id:'today', label:"Today's calendar", on:true},
+    {id:'followups', label:'Follow-ups due', on:true},
+    {id:'review', label:'Suggestions to review', on:true},
+    {id:'payments', label:'Payments due', on:true},
+    {id:'weekly', label:'New enquiries by week', on:true},
+    {id:'pipeline', label:'Enquiry pipeline', on:true},
+    {id:'balance', label:'Registry balance by city', on:true},
+    {id:'sources', label:'Where enquiries come from', on:true},
+    {id:'retention', label:'Records due for deletion', on:true},
+    {id:'activity', label:'Latest activity', on:true}
+  ]
+};
+try{ const w = JSON.parse(localStorage.getItem('tcb-widgets-2')||'null'); if(Array.isArray(w)){ const known = w.map(x=>({...settings.widgets.find(d=>d.id===x.id), on:x.on})).filter(x=>x.id); settings.widgets = [...known, ...settings.widgets.filter(d=>!known.some(k=>k.id===d.id))]; } }catch(e){}
+const TEAM_COLORS = ['var(--s1)','var(--s3)','var(--s2)','var(--s7)','var(--s5)','var(--s4)'];
+const matchmakers = () => settings.team.filter(t=>t.takes);
+const teamColor = name => (settings.team.find(t=>t.name===name)||{}).color || 'var(--s0)';
+
+const STATUS_COLOR = {'New':'var(--s1)','Acknowledged':'var(--s3)','Call Booked':'var(--s4)','Call Completed':'var(--s7)','Intake Sent':'var(--s5)','Proceeding':'var(--s6)',
+  'In Onboarding':'var(--s4)','Active':'var(--s6)','Paused':'var(--s7)','Enquiry':'var(--s1)','Terminated':'var(--s8)',
+  'Cleared':'var(--s6)','In Progress':'var(--s4)','Not Started':'var(--s0)','Flagged':'var(--s8)','Failed':'var(--s8)',
+  'Received':'var(--s6)','Due':'var(--s4)','Overdue':'var(--s8)','Success':'var(--s6)',
+  'Scheduled':'var(--s1)','Held':'var(--s6)','No-show':'var(--s8)','Rescheduled':'var(--s4)',
+  'To review':'var(--s4)','Not proceeding':'var(--s8)','Google Calendar':'var(--s1)','Logged in CRM':'var(--s7)','Accepted':'var(--s6)','Continuing':'var(--s6)','Registry':'var(--s1)','Private Search':'var(--s7)','Introductions Evening guest':'var(--s3)'};
+const colorOf = s => STATUS_COLOR[s]||'var(--s0)';
+const pill = s => `<span class="pill" style="--c:${colorOf(s)}">${esc(s)}</span>`;
+const stSelect = (act, id, val, opts, label, extra='') => `<select class="inline st" style="--c:${colorOf(val)}" id="${act}-${id}" data-act="${act}" data-id="${id}" ${extra} aria-label="${esc(label)}">${opts.map(s=>`<option ${s===val?'selected':''}>${esc(s)}</option>`).join('')}</select>`;
+const CLOSED = ['Declined','Lost Contact','Closed'];
+
+/* ---------- sample data (invented people; nothing here is a real client) ---------- */
+const W = ['Amara','Leah','Priya','Ngozi','Hannah','Sophie','Efua','Claire','Zainab','Rachel','Adwoa','Megan','Folake','Nadia','Emily','Tolu','Grace','Isabelle','Kemi','Olivia'];
+const M = ['Daniel','Marcus','Thomas','Kwame','Liam','Chidi','Andrew','Samuel','Tunde','Ethan','Kofi','Nathan','Emeka','Julian'];
+const S = ['Okafor','Bennett','Mensah','Fraser','Adeyemi','Clarke','Boateng','Sinclair','Nwosu','MacLeod','Owusu','Tremblay','Bello','Hughes','Asante','Campbell','Eze','Morrison'];
+const AGES = settings.lists['Age bands'];
+const enquiries = [], members = [], comms = [], notes = [], intakes = [], intros = [], suggestions = [], meetings = [], payments = [], sensitive = [], autolog = [], accessLog = [], backups = [];
+const used = new Set();
+const usedFirst = new Set();
+function person(g, uniq){ for(;;){ g = g || (rnd()<.62?'Female':'Male'); const f = pick(g==='Female'?W:M), l = pick(S); if(!used.has(f+l) && !(uniq && usedFirst.has(f))){ used.add(f+l); if(uniq) usedFirst.add(f); return {g,f,l}; } } }
+function mkEnquiry(p, d, status){ const city = weighted([['Calgary',7],['Edmonton',2],['Vancouver',2],['Toronto',2],['Lagos',4],['Abuja',1],['Accra',1]]); const form = weighted([['Registry',6],['Private Search',2],['Introductions Evening',1]]);
+  return {id:'', date:iso(ago(d)), name:p.f+' '+p.l, first:p.f, last:p.l, email:(p.f+'.'+p.l).toLowerCase()+'@example.com', phone:'403-555-'+pad(Math.floor(rnd()*9999)), city,
+    source:weighted([['Website Form',14],['Instagram',3],['Referral - Friend',3],['Facebook',2],['Direct Email',2],['Phone',1],['YouTube',1],['LinkedIn',1]]), form,
+    notes:form+' enquiry'+(form==='Registry'?' ('+city+')':'')+'. Hoping to meet someone serious about marriage.', status, gender:p.g, age:pick(AGES), firstCall:'', closed:CLOSED.includes(status)?iso(ago(Math.max(0,d-Math.floor(rnd()*20)))):'', memberId:'', by:rnd()<.8?'Claude agent':'Cybill Jardi'}; }
+const G12 = ['Female','Male','Female','Male','Female','Female','Male','Female','Male','Female','Female','Male'];
+const START = [110,95,88,84,71,66,60,52,47,41,36,30];
+const lastContact = [2,5,9,13,15,17,20,22,26,31,40,3];
+const mStatus = ['Active','Active','Active','Active','In Onboarding','Active','In Onboarding','In Onboarding','Active','In Onboarding','Dormant','Paused'];
+G12.forEach((g,i)=>enquiries.push(mkEnquiry(person(g, true), START[i]+6, 'Proceeding')));
+for(let i=0;i<36;i++){ const d = Math.floor(rnd()*rnd()*130); let st = weighted([['New',20],['Acknowledged',5],['Call Booked',6],['Call Completed',6],['Intake Sent',5],['Closed',5],['Lost Contact',3],['Declined',2]]); if(d>95&&st==='New') st='Closed'; enquiries.push(mkEnquiry(person(), d, st)); }
+enquiries.sort((a,b)=>a.date<b.date?-1:1).forEach((e,i)=>e.id='E'+pad(i+1));
+enquiries.filter(e=>e.status==='Proceeding').forEach((e,i)=>{
+  const id = 'M'+pad(i+1), st = mStatus[i]; e.memberId = id; e.firstCall = iso(ago(START[i]));
+  const service = (i===1||i===5)?'Private Search':'Registry', verified = st==='Active';
+  members.push({id, first:e.first, last:e.last, get name(){return this.first+' '+this.last;}, gender:e.gender, age:e.age, city:e.city, country:['Lagos','Abuja'].includes(e.city)?'Nigeria':e.city==='Accra'?'Ghana':'Canada', email:e.email, phone:e.phone,
+    prefContact:pick(['Email','Phone','Email']), service, status:st, start:e.firstCall, verification:verified?'Cleared':i===4?'In Progress':'Not Started', verifiedOn:verified?iso(ago(START[i]-12)):'', tritonRef:verified?'TRN-'+(48210+i*37):'',
+    matchmaker:i%4===3?'Sample Matchmaker':'Cybill Jardi', source:e.source, profession:pick(['Physician','Civil engineer','Teacher','Accountant','Product lead','Lawyer','Architect','Nurse','Data analyst','Pharmacist']),
+    notes:st==='Dormant'?'Asked to make contact herself when ready. No proactive follow-up until then.':'Intake conversation held. Values a calm, family-centred home.', blocked:false, blockReason:'', blockedOn:''});
+  const n = 2+Math.floor(rnd()*3);
+  for(let k=0;k<n;k++){ const dd = Math.min(START[i], lastContact[i]+k*(6+Math.floor(rnd()*8)));
+    comms.push({id:'', date:iso(ago(dd)), memberId:id, dir:k%2?'Inbound':'Outbound', channel:k===n-1?'Phone':'Email', subject:k===n-1?'Discovery call':k===0?'Biweekly touchpoint':'Intake form',
+      summary:k===n-1?'Unhurried first conversation. Explained the Registry and how introductions are made.':k===0?'Short note to say the search is active and nothing is needed from them.':'Intake form sent with a note on what to expect next.', follow:k===0&&lastContact[i]>12, by:'Cybill Jardi'}); }
+  meetings.push({id:'', memberId:id, date:e.firstCall, time:pick(['10:00','11:30','14:00','16:00']), type:'Discovery call', status:'Held'});
+  if(i<9) meetings.push({id:'', memberId:id, date:iso(ago(START[i]-14)), time:pick(['09:30','13:00','15:30']), type:'Intake conversation', status:i===6?'No-show':'Held'});
+  if(i===6) meetings.push({id:'', memberId:id, date:iso(ago(START[i]-21)), time:'13:00', type:'Intake conversation', status:'No-show'});
+  if(i<9){ intakes.push({id:'I'+pad(i+1), date:iso(ago(START[i]-8)), memberId:id, status:i<4?'Follow-Up Done':i<7?'Follow-Up Booked':'Received',
+    sections:{'About you':'Settled in '+e.city+'. Describes a steady, private life.','The life you have built':'Established career; owns their home; close to family.','Values, faith and culture':'Faith matters and is practised quietly. Open across cultures.','Relationships':'Left largely blank on the form. To be drawn out in conversation.','Children':'No children. Hopes for them within a few years of marriage.','Practical':'Would relocate within Canada for the right person.','Hoping to meet':'Someone kind, consistent and ready for marriage.','Final':'Open to someone outside stated preferences where the fit is strong.'}}); }
+  if(i<6) notes.push({id:'N'+pad(i+1), date:iso(ago(lastContact[i]+1)), memberId:id, by:'Cybill Jardi', type:pick(['Curation Insight','Conversation Summary','Watch-Point']), text:pick(['Lights up when talking about family dinners. Wants a partner who shows up consistently rather than grandly.','Said distance is fine, indifference is not. Prefers a phone call to long messaging.','Careful about timelines. Would rather wait than be rushed into an introduction.'])});
+  if(verified){ payments.push({id:'', memberId:id, what:'Verification fee', amount:settings.fees.verification, status:'Received', date:iso(ago(START[i]-10))});
+    sensitive.push({id:'S'+pad(sensitive.length+1), memberId:id, type:'Signed Service Agreement', where:'Encrypted Drive › Members › '+id, received:iso(ago(START[i]-9))}); }
+  if(i===4) payments.push({id:'', memberId:id, what:'Verification fee', amount:settings.fees.verification, status:'Due', date:''});
+  if(service==='Private Search'){ const half = Math.round(settings.fees.privateSearch/2*100)/100;
+    payments.push({id:'', memberId:id, what:'Private Search · instalment 1 of 3', amount:half, status:'Received', date:iso(ago(START[i]-11))});
+    payments.push({id:'', memberId:id, what:'Private Search · instalment 2 of 3', amount:Math.round(half/2*100)/100, status:i===1?'Due':'Received', date:i===1?'':iso(ago(20))}); }
+});
+const mem = id => members.find(m=>m.id===id);
+const nameOf = id => (mem(id)||{}).name || id;
+members[9].blocked = true; members[9].blockReason = 'Gave untrue information at intake. Code of Conduct, section 2.'; members[9].blockedOn = iso(ago(12));
+comms.sort((a,b)=>a.date<b.date?-1:1).forEach((c,i)=>c.id='C'+pad(i+1));
+[[0,'10:00','Follow-up conversation'],[4,'13:30','Intake conversation'],[7,'16:00','Follow-up conversation']].forEach(([i,t,ty])=>meetings.push({id:'', memberId:members[i].id, date:T, time:t, type:ty, status:'Scheduled'}));
+[[2,1,'11:00','Debrief'],[3,2,'15:00','Follow-up conversation'],[5,3,'10:30','Debrief'],[8,4,'14:00','Follow-up conversation'],[6,6,'09:30','Intake conversation'],[1,8,'12:00','Follow-up conversation']].forEach(([i,d,t,ty])=>meetings.push({id:'', memberId:members[i].id, date:iso(ago(-d)), time:t, type:ty, status:'Scheduled'}));
+meetings.sort((a,b)=>(a.date+a.time)<(b.date+b.time)?-1:1).forEach((m,i)=>{ m.id='G'+pad(i+1); const phone = m.type==='Discovery call' && i%3===0; m.source = phone?'Logged in CRM':'Google Calendar'; m.via = phone?'Phone':'Google Meet'; });
+payments.forEach((p,i)=>p.id='P'+pad(i+1));
+const DEB = settings.lists['Debrief options'];
+const debText = d => d ? d.replace(/^[A-D] - /,'').replace('Yes more please','Yes, more please').replace('Curious not certain','Curious, not certain').replace('Warm not romantic','Warm, not romantic') : 'Awaiting debrief';
+const mkIntro = (o) => intros.push({id:'X'+pad(intros.length+1), aResp:'Pending', bResp:'Pending', matchDate:'', contactDate:'', meetDate:'', aDebrief:'', bDebrief:'', aSaid:'', bSaid:'', outcome:'', by:'Cybill Jardi', cardA:'Sample card (no link in this prototype)', cardB:'Sample card (no link in this prototype)', from:'From a suggestion', ...o});
+mkIntro({date:iso(ago(34)), a:members[0].id, b:members[1].id, rationale:'Both describe faith as quiet and lived. Shared wish for a settled family life in Alberta.', aResp:'Yes', bResp:'Yes', matchDate:iso(ago(27)), contactDate:iso(ago(25)), meetDate:iso(ago(13)), aDebrief:DEB[0], bDebrief:DEB[0], aSaid:'Easy from the first minute. We talked for three hours and I did not check my phone once.', bSaid:'She is exactly as you described her. I would like to see her again, and I have told her so.', outcome:'Continuing'});
+mkIntro({date:iso(ago(15)), a:members[2].id, b:members[3].id, rationale:'Similar pace of life and a shared seriousness about timelines.', aResp:'Yes', bResp:'Yes', matchDate:iso(ago(4)), contactDate:iso(ago(2)), meetDate:iso(ago(-5))});
+mkIntro({date:iso(ago(6)), a:members[4].id, b:members[6].id, rationale:'Both are close to their families and want children soon.', aResp:'Yes'});
+mkIntro({date:iso(ago(58)), a:members[5].id, b:members[8].id, rationale:'Strong alignment on values; different expectations on relocation.', aResp:'Yes', bResp:'Yes', matchDate:iso(ago(50)), contactDate:iso(ago(48)), meetDate:iso(ago(40)), aDebrief:DEB[2], bDebrief:DEB[1], aSaid:'A kind man and good company. I did not feel more than friendship.', bSaid:'I enjoyed the evening. I am not sure there was a spark on her side.', outcome:'Closed - Mixed'});
+mkIntro({date:iso(ago(72)), a:members[7].id, b:members[1].id, rationale:'Shared profession and a similar outlook on faith.', aResp:'No', bResp:'Pending', outcome:'Withdrawn'});
+const mkMember = o => ({...o, get name(){ return this.first+' '+this.last; }});
+const mkSug = (a,b,by,rationale,grounds) => suggestions.push({id:'R'+pad(suggestions.length+1), date:iso(ago(suggestions.length+1)), a:members[a].id, b:members[b].id, by, rationale, grounds, status:'To review', reason:''});
+mkSug(7,6,'Claude agent','Both intake forms describe wanting a quiet home, close family ties and children within a few years.',[['Faith practised quietly','strong'],['Children: both hope for them','strong'],['Both would relocate within Canada','shared'],['Ten-year age gap','explore']]);
+mkSug(4,8,'Cybill Jardi','Thought of him while re-reading her intake. Same dry humour, same patience.',[['Family-centred','strong'],['Similar career stage','shared'],['Different cities','explore']]);
+mkSug(10,11,'Claude agent','Similar values on paper. Both are currently not active, so this is one to hold.',[['Shared cultural background','shared'],['Both paused or dormant','explore']]);
+enquiries.slice(-9).reverse().forEach((e,i)=>autolog.push({at:e.date+(i%2?' 18:02':' 07:04'), form:e.form+(e.form==='Registry'?' ('+e.city+')':''), name:e.name, action:'Added '+e.id, reply:'Yes', by:'Claude agent'}));
+for(let i=1;i<=9;i++) backups.push({at:iso(ago(i))+' 02:00', type:'Scheduled', result:i===4?'Failed':'Success', rows:i===4?0:enquiries.length+members.length+comms.length-i*2, note:i===4?'Google sign-in had expired. Reconnected and re-run by hand the same morning.':'All tabs written.'});
+backups.splice(3,0,{at:iso(ago(4))+' 08:40', type:'Manual', result:'Success', rows:enquiries.length+members.length+comms.length-8, note:'Run by Cybill Jardi after the failed night run.'});
+const contacts = [
+  {id:'K1', role:'Verification provider', name:'Account manager', org:'Triton Canada', phone:'403-555-0142', email:'accounts@example.com', notes:'Identity and background screening. Reports stay with Triton; billed to the Bureau directly.', reviewed:iso(ago(40))},
+  {id:'K2', role:'Lawyer', name:'To be entered', org:'', phone:'', email:'', notes:'Member Service Agreement and Code of Conduct.', reviewed:''},
+  {id:'K3', role:'Accountant', name:'To be entered', org:'', phone:'', email:'', notes:'GST/HST timing, share structure.', reviewed:''},
+  {id:'K4', role:'Privacy regulator', name:'OIPC Alberta', org:'Office of the Information and Privacy Commissioner', phone:'403-555-0177', email:'intake@example.com', notes:'Breach notification per the Incident Response Plan.', reviewed:iso(ago(120))},
+  {id:'K5', role:'Designated contact', name:'To be entered', org:'', phone:'', email:'', notes:'Business continuity contact.', reviewed:''}
+];
+
+/* ---------- derived values: every summary is worked out from the records each time the screen draws ---------- */
+const lastComm = id => comms.filter(c=>c.memberId===id).map(c=>c.date).sort().pop();
+function followState(m){
+  if(m.blocked || !['In Onboarding','Active'].includes(m.status)) return null;
+  const d = daysSince(lastComm(m.id)||m.start), f = settings.followup;
+  return {days:d, level:d>=f.critical?'critical':d>=f.high?'serious':d>=f.due?'warning':'good'};
+}
+const FLAG = {good:['✓','On track'], warning:['!','Due'], serious:['!','High'], critical:['!','Critical']};
+const flag = st => st?`<span class="flag ${st.level}" style="--c:var(--${st.level})"><i>${FLAG[st.level][0]}</i>${FLAG[st.level][1]} · <span class="num">${st.days}</span> days</span>`:'<span style="color:var(--muted);font-size:13px">Not followed up</span>';
+function retentionDue(){ const lim = settings.retention.afterPurposeMonths*30.4;
+  return enquiries.filter(e=>e.closed && !e.memberId).map(e=>({what:e.id+' · '+e.name, why:'Enquiry closed '+fmt(e.closed), left:Math.round(lim-daysSince(e.closed))})).sort((a,b)=>a.left-b.left); }
+const isMatch = x => x.aResp==='Yes' && x.bResp==='Yes';
+const feePaid = id => payments.some(p=>p.memberId===id && p.what==='Verification fee' && p.status==='Received');
+const cleared = id => mem(id).verification==='Cleared' && feePaid(id);
+const openIntro = x => !(x.aResp==='No'||x.bResp==='No') && (!x.outcome || x.outcome==='Continuing');
+function journey(x){
+  const a = mem(x.a), b = mem(x.b), both = isMatch(x), no = x.aResp==='No'||x.bResp==='No', deb = (x.aDebrief?1:0)+(x.bDebrief?1:0), met = !!x.meetDate && x.meetDate<=T, cards = (x.cardA?1:0)+(x.cardB?1:0), clr = (cleared(x.a)?1:0)+(cleared(x.b)?1:0);
+  const s = [
+    {l:'Curated', d:fmt(x.date), done:true},
+    {l:'Cards ready', d:cards+' of 2 linked', done:cards===2},
+    {l:a.first+'’s answer', d:x.aResp, done:x.aResp!=='Pending', bad:x.aResp==='No'},
+    {l:b.first+'’s answer', d:x.bResp, done:x.bResp!=='Pending', bad:x.bResp==='No'},
+    {l:'Match made', d:both?(x.matchDate?fmt(x.matchDate):'Both said yes'):'When both say yes', done:both, match:true},
+    {l:'Verified and paid', d:clr+' of 2 cleared', done:clr===2},
+    {l:'Contact exchanged', d:x.contactDate?fmt(x.contactDate):'', done:!!x.contactDate},
+    {l:'First meeting', d:x.meetDate?(met?'Met '+fmt(x.meetDate):'Planned '+fmt(x.meetDate)):'', done:met},
+    {l:'Debriefs', d:deb+' of 2 received', done:deb===2},
+    {l:'Outcome', d:x.outcome||'', done:!!x.outcome}
+  ];
+  let now = s.findIndex(t=>!t.done); if(no) now = -1;
+  s.forEach((t,i)=>{ t.now = i===now; t.off = no && !t.done && !t.bad && i>0; });
+  const miss = []; [a,b].forEach(m=>{ if(m.verification!=='Cleared') miss.push(m.first+'’s verification is '+m.verification.toLowerCase()); if(!feePaid(m.id)) miss.push(m.first+'’s verification fee is not yet received'); });
+  const lab = {1:'Preparing the cards', 2:'Awaiting '+a.first, 3:'Awaiting '+b.first, 5:'Match made · awaiting verification and fee', 6:'Match made · contact to exchange', 7:x.meetDate?'First meeting planned':'Awaiting first meeting', 8:'Awaiting debriefs', 9:'Awaiting outcome'};
+  const nxt = {1:'Prepare the two Personal Introduction cards in Canva and link them here.', 2:'Send '+b.first+'’s card to '+a.first+' and record '+a.first+'’s answer.', 3:'Send '+a.first+'’s card to '+b.first+' and record '+b.first+'’s answer.', 5:'Before contact details are exchanged: '+miss.join('; ')+'.', 6:'Exchange contact details and record the date.', 7:x.meetDate?'First meeting is planned for '+fmt(x.meetDate)+'. Book the two debrief calls for the days after.':'Ask when they plan to meet and record the date.', 8:'Hold the debriefs and record what each person said.', 9:'Record the outcome.'};
+  const status = no ? 'Not proceeding' : x.outcome ? x.outcome : lab[now] || 'In progress';
+  return {s, status, both, no, met, next: (no || x.outcome) ? '' : (nxt[now]||'')};
+}
+const mlink = (id, text) => `<a href="#members" data-act="open-member" data-id="${id}">${esc(text||nameOf(id))}</a>`;
+const cardRef = (c, who) => !c ? `<span>${esc(who)}’s card: not linked yet</span>` : /^https?:\/\//.test(c) ? `<a href="${esc(c)}" target="_blank" rel="noopener">${esc(who)}’s card in Canva</a>` : `<span>${esc(who)}’s card: ${esc(c)}</span>`;
+const journeyHtml = j => `<ol class="journey">${j.s.map((t,i)=>`<li class="${t.done?'done':''} ${t.now?'now':''} ${t.bad?'bad':''} ${t.off?'off':''} ${t.match?'match':''}"><span class="dot">${t.bad?'×':t.done?(t.match?'♥':'✓'):i+1}</span><b>${esc(t.l)}</b>${esc(t.d)}</li>`).join('')}</ol>`;
+
+/* ---------- state, routing, generic filter and pager ---------- */
+const VIEWS = [['dashboard','Dashboard'],['enquiries','Enquiries'],['members','Members'],['suggestions','Suggestions'],['introductions','Introductions'],['matches','Matches'],['meetings','Meetings'],['calendar','Calendar'],['communications','Communications'],['records','Bureau records'],['configuration','Configuration']];
+const state = {lastSync:stamp(), view:'dashboard', memberId:null, tab:'Profile', recTab:'Business contacts', customise:false, f:{}, pg:{}, revealed:new Set(), week:0, calWho:'', openList:null, formCb:null};
+function route(){ const h = location.hash.slice(1); state.view = VIEWS.some(v=>v[0]===h)?h:'dashboard'; if(h!=='members') state.memberId=null; render(); window.scrollTo(0,0); }
+window.addEventListener('hashchange', route);
+function toast(t){ const el=$('#toast'); el.textContent=t; el.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.display='none',2800); }
+const F = v => state.f[v] || (state.f[v] = {q:''});
+function filterBar(v, placeholder, defs){ const f = F(v), any = f.q || defs.some(d=>f[d.k]);
+  return `<div class="filters"><input type="search" id="q-${v}" data-act="q" data-v="${v}" placeholder="${esc(placeholder)}" value="${esc(f.q)}" aria-label="${esc(placeholder)}">${defs.map(d=>`<select id="flt-${v}-${d.k}" data-act="flt" data-v="${v}" data-k="${d.k}" aria-label="${esc(d.label)}"><option value="">${esc(d.label)}: all</option>${d.opts.map(o=>`<option ${f[d.k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`).join('')}${any?`<button class="btn ghost small" data-act="clear" data-v="${v}">Clear</button>`:''}</div>`; }
+function applyF(v, items, text, defs){ const f = F(v), q = f.q.trim().toLowerCase(); return items.filter(x=>(!q||text(x).toLowerCase().includes(q)) && defs.every(d=>!f[d.k]||d.get(x)===f[d.k])); }
+function page(id, items, n){ const pages = Math.max(1, Math.ceil(items.length/n)), p = Math.min(state.pg[id]||0, pages-1); state.pg[id]=p;
+  return {slice:items.slice(p*n, p*n+n), pager: pages>1?`<div class="pager"><button data-act="pg" data-id="${id}" data-d="-1" ${p===0?'disabled':''} aria-label="Previous page">‹</button><span class="num">Page ${p+1} of ${pages} · ${items.length} in all</span><button data-act="pg" data-id="${id}" data-d="1" ${p===pages-1?'disabled':''} aria-label="Next page">›</button></div>`:''}; }
+function listCard(id, title, small, items, row, empty, src, wide){ const pg = page(id, items, settings.display.rows);
+  return `<section class="card ${wide?'wide':''}"><header><h2>${title}</h2><small>${small}</small></header>${items.length?`<ul class="plain">${pg.slice.map(row).join('')}</ul>`:`<p class="empty">${empty}</p>`}${pg.pager}<p class="src">${src}</p></section>`; }
+function tableCard(id, cols, items, row, empty, colspan){ const pg = page(id, items, settings.display.tableRows);
+  return `<div class="tablewrap"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${pg.slice.map(row).join('')||`<tr><td colspan="${cols.length}" class="empty">${empty}</td></tr>`}</tbody></table></div>${pg.pager}`; }
+const maskEmail = e => e ? e[0]+'•••••@•••••'+e.slice(e.lastIndexOf('.')) : '—';
+const maskPhone = p => p ? '•••-•••-'+p.slice(-4) : '—';
+const shown = key => state.revealed.has(key);
+const revealBtn = (key, name) => shown(key) ? '<span class="sub">Shown for this session</span>' : `<button class="btn ghost small" data-act="reveal" data-key="${key}" data-name="${esc(name)}">Reveal</button>`;
+
+/* ---------- views ---------- */
+function head(kicker, title, text, actions=''){ return `<div class="head"><div><div class="kicker">${kicker}</div><h1>${title}</h1><p>${text}</p></div><div>${actions}</div></div>`; }
+const count = (arr, key) => arr.reduce((o,x)=>(o[x[key]]=(o[x[key]]||0)+1,o),{});
+function barRows(pairs, colorFor){ const max = Math.max(1,...pairs.map(p=>p[1])); return `<div class="bars">${pairs.map(p=>`<div class="bar-row" data-tip="${esc(p[0])}: ${p[1]}"><span>${esc(p[0])}</span><div class="track"><div class="fill" style="width:${p[1]/max*100}%;--c:${colorFor(p[0])}"></div></div><span class="n num">${p[1]}</span></div>`).join('')}</div>`; }
+const evRow = g => `<li><span><b class="num">${g.time}</b> · <a href="#members" data-act="open-member" data-id="${g.memberId}">${esc(nameOf(g.memberId))}</a><span class="sub">${esc(g.type)} · with ${esc(mem(g.memberId).matchmaker)}</span></span>${pill(g.status)}</li>`;
+
+const WIDGET = {
+  today(){ return listCard('w-today',"Today's calendar", fmt(T), meetings.filter(g=>g.date===T), evRow, 'Nothing is booked today.', 'Meetings, all matchmakers'); },
+  followups(){ const rows = members.map(m=>({m,st:followState(m)})).filter(x=>x.st && x.st.level!=='good').sort((a,b)=>b.st.days-a.st.days);
+    return listCard('w-follow','Follow-ups due',`Promise: contact within ${settings.followup.due} days`, rows, x=>`<li><span><a href="#members" data-act="open-member" data-id="${x.m.id}">${esc(x.m.name)}</a><span class="sub">${esc(x.m.service)} · last contact ${fmt(lastComm(x.m.id))}</span></span>${flag(x.st)}</li>`, 'Every member has been contacted within the promised window.', 'Latest entry per member in Communications; thresholds from Configuration'); },
+  review(){ return listCard('w-review','Suggestions to review','Possible introductions', suggestions.filter(s=>s.status==='To review'), s=>`<li><span>${esc(nameOf(s.a))} <i style="color:var(--gold)">and</i> ${esc(nameOf(s.b))}<span class="sub">Proposed by ${esc(s.by)} · ${fmt(s.date)}</span></span><a class="btn ghost small" href="#suggestions">Review</a></li>`, 'Nothing is waiting for your decision.', 'Suggestions page'); },
+  payments(){ return listCard('w-pay','Payments due','Not yet received', payments.filter(p=>p.status!=='Received'), p=>`<li><span><a href="#members" data-act="open-member" data-id="${p.memberId}">${esc(nameOf(p.memberId))}</a><span class="sub">${esc(p.what)}</span></span><span class="num">$${p.amount.toLocaleString('en-CA')}</span></li>`, 'Every payment has been received.', 'Verification & payments tab on each member'); },
+  weekly(){ const weeks = []; for(let i=11;i>=0;i--){ const from = iso(ago(i*7+6)), to = iso(ago(i*7)); weeks.push({label:short(from), n:enquiries.filter(e=>e.date>=from&&e.date<=to).length}); }
+    const top = Math.ceil(Math.max(4,...weeks.map(w=>w.n))/2)*2, peak = Math.max(...weeks.map(w=>w.n));
+    return `<section class="card"><header><h2>New enquiries by week</h2><small>Last 12 weeks</small></header><div class="cols">${[0,.5,1].map(t=>`<div class="gridline" style="bottom:${t*176}px"></div><span class="tick num" style="bottom:${t*176-7}px">${top*t}</span>`).join('')}${weeks.map((w,i)=>{ const h = w.n/top*100; return `<div class="col" data-tip="Week of ${w.label}: ${w.n} enquiries" style="--h:${h}%"><div class="b" style="height:${h}%"></div>${(i===11||w.n===peak)?`<span class="lab num">${w.n}</span>`:''}</div>`; }).join('')}</div><div class="xlabs">${weeks.map((w,i)=>`<span>${i%3===2?w.label:''}</span>`).join('')}</div><p class="src">Date received on each enquiry</p></section>`; },
+  pipeline(){ const c = count(enquiries,'status'); return `<section class="card"><header><h2>Enquiry pipeline</h2><small>${enquiries.length} enquiries in all</small></header>${barRows(settings.lists['Enquiry statuses'].map(s=>[s,c[s]||0]), colorOf)}<p class="src">Status on each enquiry</p></section>`; },
+  balance(){ const live = members.filter(m=>!m.blocked && !['Ended','Terminated'].includes(m.status)); const cities = [...new Set(live.map(m=>m.city))].map(c=>({c, w:live.filter(m=>m.city===c&&m.gender==='Female').length, m:live.filter(m=>m.city===c&&m.gender==='Male').length})).sort((a,b)=>(b.w+b.m)-(a.w+a.m)); const max = Math.max(1,...cities.map(x=>x.w+x.m));
+    const tw = live.filter(m=>m.gender==='Female').length, pg = page('w-bal', cities, settings.display.rows);
+    return `<section class="card"><header><h2>Registry balance by city</h2><small>${tw} female · ${live.length-tw} male</small></header><div class="legend"><span><i style="--c:var(--s1)"></i>Female</span><span><i style="--c:var(--s2)"></i>Male</span></div><div class="bars">${pg.slice.map(x=>`<div class="bar-row" data-tip="${esc(x.c)}: ${x.w} female, ${x.m} male"><span>${esc(x.c)}</span><div class="stack" style="width:${(x.w+x.m)/max*100}%"><span style="flex:${x.w};background:var(--s1);display:${x.w?'block':'none'}"></span><span style="flex:${x.m};background:var(--s2);display:${x.m?'block':'none'}"></span></div><span class="n num">${x.w+x.m}</span></div>`).join('')}</div>${pg.pager}<p class="src">Gender and city on each member; blacklisted members left out</p></section>`; },
+  sources(){ const c = Object.entries(count(enquiries,'source')).sort((a,b)=>b[1]-a[1]), pg = page('w-src', c, settings.display.rows); return `<section class="card"><header><h2>Where enquiries come from</h2><small>All time</small></header>${barRows(pg.slice, ()=>'var(--s7)')}${pg.pager}<p class="src">Source on each enquiry</p></section>`; },
+  retention(){ return listCard('w-ret','Records due for deletion',`${settings.retention.afterPurposeMonths} months after closure`, retentionDue(), x=>`<li><span>${esc(x.what)}<span class="sub">${esc(x.why)}</span></span>${x.left<=0?`<span class="flag critical" style="--c:var(--critical)"><i>!</i>Delete now</span>`:`<span class="num" style="color:var(--muted);font-size:13.5px">in ${x.left} ${x.left===1?'day':'days'}</span>`}</li>`, 'Nothing is due.', 'Date closed on each enquiry; period from Configuration'); },
+  activity(){ const a = [...autolog.map(l=>({d:l.at, t:`${l.by} logged ${l.action.replace('Added ','')} from a ${l.form} form`, s:l.name})), ...comms.slice(-8).map(c=>({d:c.date, t:`${c.by} logged ${c.channel==='Email'?'an email':'a '+c.channel.toLowerCase()} ${c.dir==='Inbound'?'from':'to'} ${nameOf(c.memberId)}`, s:c.subject})), ...accessLog.map(l=>({d:l.at, t:`${l.who} ${l.what.toLowerCase()}`, s:l.rec}))].sort((x,y)=>x.d<y.d?1:-1);
+    return listCard('w-act','Latest activity','Who wrote what', a, x=>`<li><span>${esc(x.t)}<span class="sub">${esc(x.s)}</span></span><span class="num" style="color:var(--muted);font-size:13px;white-space:nowrap">${fmt(x.d.slice(0,10))}</span></li>`, 'No activity yet.', 'Automation log, Communications and Access log', true); }
+};
+
+function vDashboard(){
+  const open = enquiries.filter(e=>!CLOSED.includes(e.status)&&!e.memberId).length, stale = enquiries.filter(e=>e.status==='New'&&daysSince(e.date)>=settings.followup.staleNewDays).length;
+  const live = members.filter(m=>!m.blocked&&!['Ended','Terminated'].includes(m.status)).length, over = members.map(followState).filter(s=>s&&s.level!=='good').length;
+  const rev = suggestions.filter(s=>s.status==='To review').length, made = intros.filter(isMatch).length, del = retentionDue().filter(r=>r.left<=0).length;
+  const k = (v,l,cls='') => `<div class="card kpi ${cls}"><div class="v num">${v}</div><div class="l">${l}</div></div>`;
+  const cust = state.customise?`<section class="card" style="margin-bottom:16px"><header><h2>Customise this dashboard</h2><small>Saved on this device</small></header><ul class="plain">${settings.widgets.map((w,i)=>`<li><label><input type="checkbox" id="w-${w.id}" data-act="w-toggle" data-i="${i}" ${w.on?'checked':''}> ${esc(w.label)}</label><span><button class="btn ghost small" data-act="w-up" data-i="${i}" aria-label="Move ${esc(w.label)} up">↑</button> <button class="btn ghost small" data-act="w-down" data-i="${i}" aria-label="Move ${esc(w.label)} down">↓</button></span></li>`).join('')}</ul><p class="src">Panels show ${settings.display.rows} rows at a time; change that in Configuration</p></section>`:'';
+  return head('On the Bureau today','Dashboard',`${fmt(T)}. What needs you first, then how the Registry is growing.`,`<button class="btn ghost" data-act="customise">${state.customise?'Done':'Customise'}</button>`)
+    + `<div class="grid kpis">${k(open,'Open enquiries')}${k(stale,`New for ${settings.followup.staleNewDays}+ days, no reply`,stale?'warn':'ok')}${k(live,'People in the Registry')}${k(over,'Follow-ups due',over?'alert':'ok')}${k(rev,'Suggestions to review',rev?'warn':'ok')}${k(made,'Matches made','ok')}${k(del,'Records to delete now',del?'alert':'ok')}</div>`
+    + cust + `<div class="grid widgets">${settings.widgets.filter(w=>w.on).map(w=>WIDGET[w.id]()).join('')}</div>`;
+}
+
+function vEnquiries(){
+  const L = settings.lists, defs = [{k:'status',label:'Status',opts:L['Enquiry statuses'],get:e=>e.status},{k:'source',label:'Source',opts:L['Enquiry sources'],get:e=>e.source},{k:'city',label:'City',opts:L['Cities'],get:e=>e.city},{k:'gender',label:'Gender',opts:['Female','Male'],get:e=>e.gender},{k:'form',label:'Enquiry',opts:['Registry','Private Search','Introductions Evening'],get:e=>e.form}];
+  const rows = applyF('enq', enquiries, e=>e.name+' '+e.city+' '+e.id+' '+e.notes, defs).sort((a,b)=>a.date<b.date?1:-1);
+  return head('Every first contact','Enquiries','Everyone who reaches out, whether or not they go on to join. Tap a name to open the enquiry or turn it into a member.',`<button class="btn" data-act="new-enquiry">New enquiry</button>`)
+  + `<section class="card">${filterBar('enq','Search name, city, ID or notes',defs)}${tableCard('enq',['ID','Received','Name','City','Enquiry','Source','Status','Logged by'], rows, e=>`<tr><td class="id"><a href="#enquiries" data-act="open-enquiry" data-id="${e.id}">${e.id}</a></td><td class="num" style="white-space:nowrap">${fmt(e.date)}</td><td><a href="#enquiries" data-act="open-enquiry" data-id="${e.id}">${esc(e.name)}</a><span class="sub">${esc(e.gender)} · ${esc(e.age)}</span></td><td>${esc(e.city)}</td><td>${esc(e.form)}</td><td>${esc(e.source)}</td><td>${stSelect('enq-status', e.id, e.status, L['Enquiry statuses'], 'Status for '+e.name)}${e.memberId?`<span class="sub">Now member ${mlink(e.memberId, e.memberId)}</span>`:''}</td><td>${esc(e.by)}</td></tr>`, 'No enquiries match.')}</section>`;
+}
+
+function vMembers(){
+  if(state.memberId) return vMember(mem(state.memberId));
+  const L = settings.lists, defs = [{k:'status',label:'Status',opts:L['Member statuses'],get:m=>m.status},{k:'service',label:'Service',opts:L['Services'],get:m=>m.service},{k:'gender',label:'Gender',opts:['Female','Male'],get:m=>m.gender},{k:'city',label:'City',opts:L['Cities'],get:m=>m.city},{k:'mm',label:'Matchmaker',opts:matchmakers().map(t=>t.name),get:m=>m.matchmaker},{k:'ver',label:'Verification',opts:L['Verification statuses'],get:m=>m.verification},{k:'bl',label:'Blacklist',opts:['Blacklisted','Eligible'],get:m=>m.blocked?'Blacklisted':'Eligible'}];
+  const rows = applyF('mem', members, m=>m.name+' '+m.id+' '+m.city+' '+m.profession, defs);
+  return head('The member directory','Members','One record per person. Open a record to edit it, add notes, record payments and see their meetings and introductions.')
+  + `<section class="card">${filterBar('mem','Search name, ID, city or profession',defs)}${tableCard('mem',['ID','Name','Based in','Service','Status','Verification','Matchmaker','Follow-up'], rows, m=>`<tr class="click ${m.blocked?'blocked':''}" data-act="open-member" data-id="${m.id}" tabindex="0"><td class="id">${m.id}</td><td>${esc(m.name)}${m.blocked?' <span class="pill block">Blacklisted</span>':''}<span class="sub">${esc(m.gender)} · ${esc(m.age)} · ${esc(m.profession)}</span></td><td>${esc(m.city)}<span class="sub">${esc(m.country)}</span></td><td>${pill(m.service)}</td><td>${pill(m.status)}</td><td>${pill(m.verification)}</td><td><span class="swatch" style="--c:${teamColor(m.matchmaker)}"></span>${esc(m.matchmaker)}</td><td>${flag(followState(m))}</td></tr>`, 'No members match.')}</section>`;
+}
+function vMember(m){
+  const L = settings.lists, tabs = ['Profile','Intake','Notes','Communications','Meetings','Introductions','Verification & payments','Documents'];
+  const mc = comms.filter(c=>c.memberId===m.id).sort((a,b)=>a.date<b.date?1:-1), mn = notes.filter(n=>n.memberId===m.id).sort((a,b)=>a.date<b.date?1:-1), mi = intakes.find(i=>i.memberId===m.id), mx = intros.filter(i=>i.a===m.id||i.b===m.id), ms = sensitive.filter(s=>s.memberId===m.id), mg = meetings.filter(g=>g.memberId===m.id), mp = payments.filter(p=>p.memberId===m.id);
+  const up = mg.filter(g=>g.date>=T && g.status==='Scheduled'), past = mg.filter(g=>!(g.date>=T && g.status==='Scheduled')).reverse(), ns = mg.filter(g=>g.status==='No-show').length;
+  const meetRow = g => `<div class="entry"><div class="meta"><b class="num" style="color:var(--ink)">${fmt(g.date)} · ${g.time}</b>${stSelect('meet-status', g.id, g.status, L['Meeting statuses'], 'Status of meeting')}${pill(g.source)}</div>${esc(g.type)} with ${esc(m.matchmaker)} · ${esc(g.via)}</div>`;
+  const body = {
+    'Profile':`<dl class="facts"><dt>Email</dt><dd>${shown(m.id)?esc(m.email):`<span class="masked">${maskEmail(m.email)}</span>`}</dd><dt>Phone</dt><dd>${shown(m.id)?esc(m.phone):`<span class="masked num">${maskPhone(m.phone)}</span>`}</dd><dt></dt><dd>${revealBtn(m.id, m.name)}</dd><dt>Prefers</dt><dd>${esc(m.prefContact)}</dd><dt>Source</dt><dd>${esc(m.source)}</dd><dt>Joined</dt><dd>${fmt(m.start)}</dd></dl><p style="max-width:65ch">${esc(m.notes)}</p><div class="rowact"><button class="btn" data-act="edit-member">Edit profile</button></div><p class="src">This member record; first created from enquiry ${esc((enquiries.find(e=>e.memberId===m.id)||{}).id||'—')}</p>`,
+    'Intake':mi?`<div class="meta">Submitted ${fmt(mi.date)} · ${pill(mi.status)} · Never edited after submission</div>${Object.entries(mi.sections).map(([k,v])=>`<div class="entry"><h3>${esc(k)}</h3><div style="max-width:65ch">${esc(v)}</div></div>`).join('')}<p class="src">Intake form ${mi.id}, as the member submitted it</p>`:'<p class="empty">No intake form on file yet.</p>',
+    'Notes':`<div class="rowact" style="margin:0 0 6px"><button class="btn" data-act="add-note">Add a note</button></div>`+(mn.length?mn.map(n=>`<div class="entry"><div class="meta"><span>${fmt(n.date)}</span>${pill(n.type)}<span>${esc(n.by)}</span></div><div style="max-width:65ch">${esc(n.text)}</div></div>`).join(''):'<p class="empty">No matchmaker notes yet.</p>'),
+    'Communications':`<div class="rowact" style="margin:0 0 6px"><button class="btn" data-act="add-comm">Log a conversation</button></div>`+mc.map(c=>`<div class="entry"><div class="meta"><span>${fmt(c.date)}</span><span>${esc(c.dir)} ${esc(c.channel.toLowerCase())}</span><span>${esc(c.by)}</span>${c.follow?'<span class="pill" style="--c:var(--s4)">Follow-up needed</span>':''}</div><b>${esc(c.subject)}</b><div style="max-width:65ch">${esc(c.summary)}</div></div>`).join(''),
+    'Meetings':`<div class="rowact" style="margin:0 0 10px"><button class="btn" data-act="log-call">Log a call made outside Google</button>${ns?`<span class="pill" style="--c:var(--s8)">${ns} no-show${ns>1?'s':''} on record</span>`:''}</div><p style="color:var(--muted);font-size:13.5px;max-width:65ch;margin:0 0 10px">Book in Google Calendar as usual, so the member gets the invitation and the call link. The booking appears here at the next sync.</p><h3>Upcoming</h3>${up.map(meetRow).join('')||'<p class="empty">Nothing booked.</p>'}<h3 style="margin-top:14px">Past</h3>${past.map(meetRow).join('')||'<p class="empty">No past meetings.</p>'}`,
+    'Introductions':mx.length?mx.map(introCard).join(''):'<p class="empty">No introductions yet.</p>',
+    'Verification & payments':`<h3>Verification</h3><dl class="facts" style="max-width:520px"><dt>Status</dt><dd>${stSelect('ver-status', m.id, m.verification, L['Verification statuses'], 'Verification status')}</dd><dt>Completed</dt><dd>${fmt(m.verifiedOn)}</dd><dt>Triton reference</dt><dd>${esc(m.tritonRef)||'—'}</dd></dl><p style="color:var(--muted);font-size:13.5px;max-width:65ch">The report itself stays with Triton Canada. Only the result, date and reference are kept here.</p><div class="rowact"><button class="btn ghost" data-act="edit-ver">Update verification</button></div>
+      <h3 style="margin-top:18px">Payments</h3>${mp.length?`<div class="tablewrap"><table><thead><tr><th>ID</th><th>For</th><th>Amount</th><th>Status</th><th>Received on</th><th></th></tr></thead><tbody>${mp.map(p=>`<tr><td class="id">${p.id}</td><td>${esc(p.what)}</td><td class="num">$${p.amount.toLocaleString('en-CA')}</td><td>${pill(p.status)}</td><td class="num">${fmt(p.date)}</td><td>${p.status!=='Received'?`<button class="btn small" data-act="pay-received" data-id="${p.id}">Mark received</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">No payments recorded. Nothing is charged until a match is identified.</p>'}<div class="rowact"><button class="btn ghost" data-act="add-payment">Record a payment</button></div>`,
+    'Documents':(ms.length?`<p style="color:var(--muted);font-size:13.5px">Pointers only. The documents live in the encrypted Drive folder.</p>`+ms.map(s=>`<div class="entry"><b>${esc(s.type)}</b><div class="meta"><span>${esc(s.where)}</span><span>Received ${fmt(s.received)}</span><span>Destroy ${settings.retention.afterPurposeMonths} months after closure</span></div></div>`).join(''):'<p class="empty">No sensitive documents recorded.</p>')+'<p class="src">Sensitive index, under Bureau records</p>'
+  }[state.tab];
+  return `<p><a href="#members" data-act="back-members">← All members</a></p><div class="record"><section class="card"><div class="id">${m.id}</div><h1 style="font-size:30px">${esc(m.name)}</h1>
+    ${m.blocked?`<div class="banner"><b>Blacklisted.</b> Never considered for a match. ${esc(m.blockReason)} <span style="color:#bbb">(${fmt(m.blockedOn)})</span></div>`:''}
+    <dl class="facts"><dt>Age</dt><dd>${esc(m.age)}</dd><dt>Gender</dt><dd>${esc(m.gender)}</dd><dt>Based in</dt><dd>${esc(m.city)}, ${esc(m.country)}</dd><dt>Profession</dt><dd>${esc(m.profession)}</dd>
+    <dt>Service</dt><dd>${stSelect('m-service', m.id, m.service, L['Services'], 'Service')}</dd><dt>Status</dt><dd>${stSelect('m-status', m.id, m.status, L['Member statuses'], 'Status')}</dd>
+    <dt>Matchmaker</dt><dd><select class="inline" id="m-mm" data-act="m-mm" data-id="${m.id}" aria-label="Assigned matchmaker">${matchmakers().map(t=>`<option ${t.name===m.matchmaker?'selected':''}>${esc(t.name)}</option>`).join('')}</select></dd>
+    <dt>Verification</dt><dd>${pill(m.verification)}</dd><dt>Follow-up</dt><dd>${flag(followState(m))}</dd></dl>
+    <div class="rowact"><button class="btn small" data-act="edit-member">Edit profile</button>${m.blocked?`<button class="btn ghost small" data-act="unblock">Remove from blacklist</button>`:`<button class="btn danger small" data-act="block">Blacklist</button>`}</div>
+    <p class="src">Follow-up comes from the latest Communications entry</p></section>
+  <section class="card"><div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" aria-selected="${state.tab===t}" data-act="tab" data-t="${t}">${t}</button>`).join('')}</div>${body}</section></div>`;
+}
+
+function introCard(x){ const j = journey(x), a = mem(x.a), b = mem(x.b);
+  return `<article class="icard ${j.both?'match':''} ${j.no?'stopped':''}"><div class="bar"><div><span class="id">${x.id}</span><b class="pairname">${mlink(a.id)} <i>and</i> ${mlink(b.id)}</b><span class="sub">Curated ${fmt(x.date)} by ${esc(x.by)} · ${esc(x.from)}</span></div>${pill(j.status)}</div><div class="in">${j.both?`<div style="margin:4px 0 2px"><span class="matchline">♥ Match made${x.matchDate?' · '+fmt(x.matchDate):''}</span></div>`:''}${journeyHtml(j)}${j.next?`<div class="next"><b>Next:</b> ${esc(j.next)}</div>`:''}<div style="max-width:65ch"><i>Why this introduction:</i> ${esc(x.rationale)}</div><div class="meta" style="margin-top:6px">${cardRef(x.cardA,a.first)}<span>·</span>${cardRef(x.cardB,b.first)}</div>${(x.aDebrief||x.bDebrief)?`<div class="said"><div><span class="who">${esc(a.first)} · ${esc(debText(x.aDebrief))}</span>${x.aSaid?`<q>${esc(x.aSaid)}</q>`:''}</div><div><span class="who">${esc(b.first)} · ${esc(debText(x.bDebrief))}</span>${x.bSaid?`<q>${esc(x.bSaid)}</q>`:''}</div></div>`:''}<div class="rowact"><button class="btn small" data-act="edit-intro" data-id="${x.id}">Update this introduction</button></div></div></article>`; }
+function vIntroductions(){
+  const defs = [{k:'st',label:'Stage',opts:['In progress','Match made','Not proceeding','Closed'],get:x=>{ const j=journey(x); return j.no?'Not proceeding':x.outcome&&x.outcome!=='Continuing'?'Closed':j.both?'Match made':'In progress'; }},{k:'by',label:'Matchmaker',opts:matchmakers().map(t=>t.name),get:x=>x.by}];
+  const rows = applyF('int', intros, x=>nameOf(x.a)+' '+nameOf(x.b)+' '+x.id+' '+x.rationale, defs).sort((a,b)=>(a.date+a.id)<(b.date+b.id)?1:-1), pg = page('int', rows, 5);
+  return head('One at a time','Introductions','Each person is asked privately and separately. When both say yes, a match is made; once both are verified and paid, contact details are exchanged. No photographs are held or shown at any step.',`<button class="btn" data-act="add-intro">New introduction</button>`)
+  + `<section class="card" style="margin-bottom:16px">${filterBar('int','Search a name or ID',defs)}<p class="src" style="margin:0;border:0;padding:0">Introductions start in two ways: you accept a suggestion, or you add one by hand here. Each step lights up from what is saved on the introduction and on the two member records.</p></section>${pg.slice.map(introCard).join('')||'<section class="card"><p class="empty">No introductions match.</p></section>'}${pg.pager}`;
+}
+function vMatches(){
+  const ms = intros.filter(isMatch).sort((a,b)=>(a.matchDate<b.matchDate?1:-1)), met = ms.filter(x=>x.meetDate&&x.meetDate<=T).length, cont = ms.filter(x=>x.outcome==='Continuing').length;
+  return `<div class="hero"><div><div class="kicker">Both said yes</div><h1>Matches</h1><p>Every introduction where two people each chose to meet the other. This is the work the Bureau exists to do.</p></div><div class="stats"><div><b class="num">${ms.length}</b><span>Matches made</span></div><div><b class="num">${met}</b><span>Have met in person</span></div><div><b class="num">${cont}</b><span>Still continuing</span></div></div></div>`
+  + (ms.map(x=>{ const j = journey(x), a = mem(x.a), b = mem(x.b);
+      return `<article class="matchcard"><div class="top"><div><div class="id">${x.id} · Curated by ${esc(x.by)}</div><div class="names">${esc(a.first)}<em>&amp;</em>${esc(b.first)}</div><div class="sub">${mlink(a.id)} and ${mlink(b.id)} · Match made ${fmt(x.matchDate)}</div></div><div>${pill(j.status)}</div></div><div class="body">${journeyHtml(j)}
+        <div style="max-width:65ch"><i>Why they were introduced:</i> ${esc(x.rationale)}</div>
+        ${j.met?`<h3 style="margin-top:14px">After the first meeting</h3><div class="said"><div><span class="who">${esc(a.first)} · ${esc(debText(x.aDebrief))}</span>${x.aSaid?`<q>${esc(x.aSaid)}</q>`:''}</div><div><span class="who">${esc(b.first)} · ${esc(debText(x.bDebrief))}</span>${x.bSaid?`<q>${esc(x.bSaid)}</q>`:''}</div></div>`:`<p style="color:var(--muted);margin:12px 0 0">${x.meetDate?'First meeting planned for '+fmt(x.meetDate)+'. Their words will appear here after the debriefs.':'First meeting not yet arranged.'}</p>`}
+        <div class="rowact"><button class="btn ghost small" data-act="edit-intro" data-id="${x.id}">Update</button></div></div></article>`; }).join('') || '<section class="card"><p class="empty">The first match will appear here the moment both people say yes.</p></section>')
+  + `<p class="src">Introductions where both answers are Yes. What each person said comes from their debrief on that introduction.</p>`;
+}
+
+function sugCard(s){ const a = mem(s.a), b = mem(s.b); const P = m => `<div class="p"><b>${mlink(m.id)}</b> <span class="id">${m.id}</span><span class="sub">${esc(m.gender)} · ${esc(m.age)} · ${esc(m.profession)} · ${esc(m.city)}</span><span class="sub">${pill(m.status)} ${pill(m.verification)}</span></div>`;
+  return `<article class="icard ${s.status==='Accepted'?'match':''} ${s.status==='Declined'?'stopped':''}"><div class="bar"><div><span class="id">${s.id}</span><b class="pairname">${esc(a.first)} <i>and</i> ${esc(b.first)}</b><span class="sub">Proposed by ${esc(s.by)} · ${fmt(s.date)}</span></div>${pill(s.status)}</div><div class="in"><div class="pair">${P(a)}<span class="amp">&amp;</span>${P(b)}</div><div>${s.grounds.map(g=>`<span class="ground ${g[1]}">${esc(g[0])}</span>`).join('')}</div><div style="max-width:65ch;margin-top:6px">${esc(s.rationale)}</div>${s.reason?`<div class="sub">Reason declined: ${esc(s.reason)}</div>`:''}${s.introId?`<div class="sub">Opened as introduction ${s.introId}. <a href="#introductions">Go to Introductions</a></div>`:''}${s.status==='To review'?`<div class="rowact"><button class="btn gold" data-act="sug-accept" data-id="${s.id}">Accept and start introduction</button><button class="btn ghost" data-act="sug-decline" data-id="${s.id}">Decline</button></div>`:''}</div></article>`; }
+function vSuggestions(){
+  const defs = [{k:'status',label:'Decision',opts:['To review','Accepted','Declined'],get:s=>s.status},{k:'by',label:'Proposed by',opts:settings.team.map(t=>t.name),get:s=>s.by}];
+  const rows = applyF('sug', suggestions.filter(s=>!mem(s.a).blocked&&!mem(s.b).blocked), s=>nameOf(s.a)+' '+nameOf(s.b)+' '+s.rationale, defs), pg = page('sug', rows, 5);
+  return head('For your judgement','Suggestions','Possible introductions put forward for you to accept or decline. Nothing reaches a member until you accept it and send the card yourself. Blacklisted members are never suggested.',`<button class="btn" data-act="add-sug">Propose a pair</button>`)
+  + `<section class="card" style="margin-bottom:16px">${filterBar('sug','Search a name or reason',defs)}<div class="legend" style="margin:0"><span><span class="ground strong">Strong alignment</span></span><span><span class="ground shared">Shared interest</span></span><span><span class="ground explore">Worth exploring</span></span></div><p class="src">Intake forms and matchmaker notes of each member</p></section>${pg.slice.map(sugCard).join('')||'<section class="card"><p class="empty">No suggestions match.</p></section>'}${pg.pager}`;
+}
+
+function vMeetings(){
+  const L = settings.lists, defs = [{k:'when',label:'When',opts:['Upcoming','Today','Past'],get:g=>g.date===T?'Today':g.date>T?'Upcoming':'Past'},{k:'status',label:'Status',opts:L['Meeting statuses'],get:g=>g.status},{k:'type',label:'Type',opts:L['Meeting types'],get:g=>g.type},{k:'mm',label:'Matchmaker',opts:matchmakers().map(t=>t.name),get:g=>mem(g.memberId).matchmaker},{k:'src',label:'Booked in',opts:['Google Calendar','Logged in CRM'],get:g=>g.source}];
+  const f = F('meet'); if(f.when===undefined) f.when='Upcoming';
+  const rows = meetings.filter(g=>{ const q=f.q.trim().toLowerCase(); return (!q||(nameOf(g.memberId)+' '+g.type).toLowerCase().includes(q)) && defs.every(d=>!f[d.k]||d.get(g)===f[d.k]||(d.k==='when'&&f.when==='Upcoming'&&g.date===T)); }).sort((a,b)=>((a.date+a.time)<(b.date+b.time)?-1:1)*(f.when==='Past'?-1:1));
+  return head('Booked conversations','Meetings','Bookings are made in Google Calendar and copied in here. Calls made outside Google are logged from the member’s record. Mark a no-show here and it stays on their record.',`<a class="btn ghost" href="#calendar">Open calendar</a>`)
+  + `<section class="card"><div class="syncbar"><span>Google Calendar is checked every ${settings.sync.minutes} minutes. Last checked <b class="num">${esc(state.lastSync)}</b>.</span><button class="btn small" data-act="sync">Sync now</button></div>${filterBar('meet','Search a name or meeting type',defs)}${tableCard('meet',['Date','Time','Member','Type','With','Booked in','Status'], rows, g=>`<tr><td class="num" style="white-space:nowrap">${DOW[new Date(g.date+'T00:00:00').getDay()]} ${fmt(g.date)}</td><td class="num">${g.time}</td><td><a href="#members" data-act="open-member" data-id="${g.memberId}">${esc(nameOf(g.memberId))}</a></td><td>${esc(g.type)}</td><td><span class="swatch" style="--c:${teamColor(mem(g.memberId).matchmaker)}"></span>${esc(mem(g.memberId).matchmaker)}</td><td>${pill(g.source)}<span class="sub">${esc(g.via)}</span></td><td>${stSelect('meet-status', g.id, g.status, L['Meeting statuses'], 'Status of meeting')}</td></tr>`, 'No meetings match.')}<p class="src">Each matchmaker’s Google Calendar, plus calls logged by hand. The invitation, call link and message stay in Google; only the time, type and result are kept here.</p></section>`;
+}
+function vCalendar(){
+  const monday = new Date(TODAY); monday.setDate(monday.getDate() - ((monday.getDay()+6)%7) + state.week*7);
+  const days = [...Array(7)].map((_,i)=>{ const d = new Date(monday); d.setDate(d.getDate()+i); return d; });
+  return head('All matchmakers, one view','Calendar','Everyone’s booked conversations for the week, coloured by matchmaker.',`<button class="btn ghost" data-act="week" data-d="-1" aria-label="Previous week">‹</button> <button class="btn ghost" data-act="week" data-d="0">This week</button> <button class="btn ghost" data-act="week" data-d="1" aria-label="Next week">›</button>`)
+  + `<div class="filters"><div class="legend" style="margin:0;flex:1">${matchmakers().map(t=>`<span><i style="--c:${t.color}"></i>${esc(t.name)}</span>`).join('')}</div><select id="cal-who" data-act="cal-who" aria-label="Matchmaker"><option value="">All matchmakers</option>${matchmakers().map(t=>`<option ${state.calWho===t.name?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
+  <h2 style="margin-bottom:10px">${short(iso(days[0]))} to ${fmt(iso(days[6]))}</h2>
+  <div class="week">${days.map(d=>{ const ds = iso(d), ev = meetings.filter(g=>g.date===ds && (!state.calWho||mem(g.memberId).matchmaker===state.calWho)).sort((a,b)=>a.time<b.time?-1:1);
+    return `<div class="day ${ds===T?'today':''}"><h3>${DOW[d.getDay()]} <small>${short(ds)}${ds===T?' · today':''}</small></h3>${ev.map(g=>`<div class="ev ${g.status==='No-show'?'noshow':''}" style="--c:${teamColor(mem(g.memberId).matchmaker)}" data-tip="${esc(g.type)} · ${esc(g.status)} · with ${esc(mem(g.memberId).matchmaker)} · ${esc(g.source)}"><b class="num">${g.time} ${esc(nameOf(g.memberId))}</b>${esc(g.type)}${g.status!=='Scheduled'?' · '+esc(g.status):''}</div>`).join('')||'<span class="sub">—</span>'}</div>`; }).join('')}</div><p class="src">Each matchmaker’s Google Calendar, plus calls logged by hand. To book or move a meeting, do it in Google Calendar.</p>`;
+}
+function vCommunications(){
+  const L = settings.lists, defs = [{k:'channel',label:'Channel',opts:L['Contact channels'],get:c=>c.channel},{k:'dir',label:'Direction',opts:['Inbound','Outbound'],get:c=>c.dir},{k:'follow',label:'Follow-up',opts:['Needed','None'],get:c=>c.follow?'Needed':'None'},{k:'by',label:'Logged by',opts:settings.team.map(t=>t.name),get:c=>c.by}];
+  const rows = applyF('com', comms, c=>nameOf(c.memberId)+' '+c.subject+' '+c.summary+' '+c.id, defs).sort((a,b)=>a.date<b.date?1:-1);
+  return head('The communications log','Communications','Every meaningful email, call and meeting. Routine scheduling messages are left out. Add entries from a member’s record.')
+  + `<section class="card">${filterBar('com','Search a name, subject or summary',defs)}${tableCard('com',['ID','Date','Member','Contact','Subject and summary','Follow-up','Logged by'], rows, c=>`<tr><td class="id">${c.id}</td><td class="num" style="white-space:nowrap">${fmt(c.date)}</td><td><a href="#members" data-act="open-member" data-id="${c.memberId}">${esc(nameOf(c.memberId))}</a><span class="sub">${c.memberId}</span></td><td>${esc(c.dir)}<span class="sub">${esc(c.channel)}</span></td><td class="note"><b>${esc(c.subject)}</b><span class="sub">${esc(c.summary)}</span></td><td>${c.follow?'<span class="pill" style="--c:var(--s4)">Needed</span>':'<span style="color:var(--muted)">None</span>'}</td><td>${esc(c.by)}</td></tr>`, 'No entries match.')}</section>`;
+}
+function vRecords(){
+  const tabs = ['Business contacts','Sensitive index','Incidents','Automation log','Backups','Access log'], t = state.recTab; let body = '';
+  if(t==='Business contacts'){ const rows = applyF('con', contacts, c=>c.role+' '+c.name+' '+c.org+' '+c.notes, []);
+    body = filterBar('con','Search role, name or organisation',[]) + tableCard('con',['Role','Name','Organisation','Phone','Email','Notes','Last reviewed',''], rows, c=>`<tr><td>${esc(c.role)}</td><td>${esc(c.name)}</td><td>${esc(c.org)||'—'}</td><td class="num">${shown(c.id)?esc(c.phone)||'—':`<span class="masked">${maskPhone(c.phone)}</span>`}</td><td>${shown(c.id)?esc(c.email)||'—':`<span class="masked">${maskEmail(c.email)}</span>`}</td><td class="note">${esc(c.notes)}</td><td class="num">${fmt(c.reviewed)}</td><td style="white-space:nowrap">${(c.phone||c.email)?revealBtn(c.id, c.role+' · '+c.name):''} <button class="btn ghost small" data-act="edit-contact" data-id="${c.id}">Edit</button></td></tr>`, 'No contacts match.') + `<div class="rowact"><button class="btn" data-act="edit-contact" data-id="">Add a contact</button></div>`; }
+  if(t==='Sensitive index'){ const defs=[{k:'type',label:'Document',opts:settings.lists['Sensitive document types'],get:s=>s.type}], rows = applyF('sen', sensitive, s=>nameOf(s.memberId)+' '+s.type+' '+s.id, defs);
+    body = `<p style="color:var(--muted);max-width:65ch;margin-top:0">Pointers only. No document is stored in the CRM. Verification reports are not listed because they stay with Triton Canada.</p>` + filterBar('sen','Search a member or document',defs) + tableCard('sen',['ID','Member','Document','Location','Received','Destroy'], rows, s=>`<tr><td class="id">${s.id}</td><td>${mlink(s.memberId)}</td><td>${esc(s.type)}</td><td>${esc(s.where)}</td><td class="num">${fmt(s.received)}</td><td>${settings.retention.afterPurposeMonths} months after closure</td></tr>`, 'Nothing matches.'); }
+  if(t==='Incidents') body = `<p class="empty">No incidents or complaints recorded. Entries here are kept for ${settings.retention.incidentYears} years and follow the stages Detect, Contain, Assess, Notify, Remediate, Review, Closed.</p><div class="rowact"><button class="btn ghost" data-act="soon">Record an incident</button></div>`;
+  if(t==='Automation log'){ const rows = applyF('aut', autolog, l=>l.name+' '+l.form+' '+l.action, []);
+    body = `<p style="color:var(--muted);max-width:65ch;margin-top:0">Every record the website forms and the Claude agent write, with the time and whether a reply went out.</p>` + filterBar('aut','Search a name, form or action',[]) + tableCard('aut',['Run at','Form','Name','Action','Reply sent','Written by'], rows, l=>`<tr><td class="num" style="white-space:nowrap">${esc(l.at)}</td><td>${esc(l.form)}</td><td>${esc(l.name)}</td><td>${esc(l.action)}</td><td>${esc(l.reply)}</td><td>${esc(l.by)}</td></tr>`, 'Nothing matches.'); }
+  if(t==='Backups'){ const last = backups[0], defs=[{k:'result',label:'Result',opts:['Success','Failed'],get:b=>b.result},{k:'type',label:'Type',opts:['Scheduled','Manual'],get:b=>b.type}], rows = applyF('bak', backups, b=>b.note+' '+b.at, defs);
+    body = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:14px"><div class="card kpi ${last.result==='Success'?'ok':'alert'}"><div class="l">Last backup</div><div class="v" style="font-size:28px">${esc(last.result)}</div><div class="l num">${esc(last.at)} · ${last.rows} rows</div></div><div class="card kpi"><div class="l">Schedule</div><div class="v" style="font-size:28px">Daily at ${pad(settings.backup.hour,2)}:00</div><div class="l">Kept for ${settings.backup.keepDays} days</div></div><div class="card kpi"><div class="l">Written to</div><div class="v" style="font-size:22px">Google Sheet</div><div class="l">Same tabs as the original workbook</div></div></div><div class="rowact" style="margin:0 0 12px"><button class="btn" data-act="backup-now">Back up now</button></div>` + filterBar('bak','Search the log',defs) + tableCard('bak',['Run at','Type','Result','Rows written','Note'], rows, b=>`<tr><td class="num" style="white-space:nowrap">${esc(b.at)}</td><td>${esc(b.type)}</td><td>${pill(b.result)}</td><td class="num">${b.rows}</td><td class="note">${esc(b.note)}</td></tr>`, 'Nothing matches.'); }
+  if(t==='Access log') body = `<p style="color:var(--muted);max-width:65ch;margin-top:0">Each time someone reveals hidden contact details, it is written here and cannot be edited.</p>` + tableCard('acc',['When','Who','Action','Record'], accessLog, l=>`<tr><td class="num" style="white-space:nowrap">${esc(l.at)}</td><td>${esc(l.who)}</td><td>${esc(l.what)}</td><td>${esc(l.rec)}</td></tr>`, 'No contact details have been revealed in this session.');
+  return head('Kept on file','Bureau records','The registers that sit behind the member work.') + `<section class="card"><div class="tabs" role="tablist">${tabs.map(x=>`<button role="tab" aria-selected="${t===x}" data-act="rectab" data-t="${x}">${x}</button>`).join('')}</div>${body}</section>`;
+}
+function vConfiguration(){
+  const f = (group,key,label,help) => `<div class="field"><label for="cfg-${group}-${key}">${label}<small>${help}</small></label><input type="number" min="0" id="cfg-${group}-${key}" data-act="cfg" data-g="${group}" data-k="${key}" value="${settings[group][key]}"></div>`;
+  return head('How the Bureau runs','Configuration','Change a value here and every screen follows it. Nothing on this page needs a developer.')
+  + `<div class="grid config">
+  <section class="card"><header><h2>Data retention</h2><small>Privacy policy</small></header>${f('retention','afterPurposeMonths','Delete after purpose fulfilled','Months after an enquiry or membership closes')}${f('retention','dormancyMonths','Delete after dormancy','Months with no contact')}${f('retention','incidentYears','Keep incident records','Years')}<p style="color:var(--muted);font-size:13.5px;margin:10px 0 0">A person who says they are no longer interested is flagged for deletion immediately.</p></section>
+  <section class="card"><header><h2>Follow-up promise</h2><small>Days since last contact</small></header>${f('followup','due','Due','Reach out by this day')}${f('followup','high','High','Shown in orange')}${f('followup','critical','Critical','Shown in red')}${f('followup','staleNewDays','New enquiry is stale after','Days without a reply')}${f('followup','silentProspectMax','Follow-ups to a silent prospect','Maximum before the enquiry closes')}</section>
+  <section class="card"><header><h2>Fees and terms</h2><small>Canadian dollars</small></header>${f('fees','verification','Verification fee','Charged once per member')}${f('fees','privateSearch','Private Search','Per engagement')}${f('fees','termMonths','Private Search term','Months')}${f('fees','minIntros','Minimum introductions','Per Private Search')}</section>
+  <section class="card"><header><h2>Display, privacy and backup</h2><small>How screens behave</small></header>${f('display','rows','Rows per dashboard panel','Longer lists page sideways')}${f('display','tableRows','Rows per table page','On every list screen')}${f('privacy','revealMinutes','Contact details stay revealed for','Minutes, then hidden again')}${f('backup','hour','Daily backup hour','24-hour clock, Mountain Time')}${f('backup','keepDays','Keep backups for','Days')}${f('sync','minutes','Check Google Calendar every','Minutes')}</section>
+  <section class="card" style="grid-column:1/-1"><header><h2>Team and access</h2><small>Matchmakers, employees and assistants. Each person signs in separately.</small></header><div class="tablewrap"><table><thead><tr><th>Name</th><th>Role</th><th>Can do</th><th>Takes members</th><th>Members</th><th></th></tr></thead><tbody>${settings.team.map(t=>`<tr><td><span class="swatch" style="--c:${t.color}"></span>${esc(t.name)}</td><td><select class="inline" id="role-${t.id}" data-act="team-role" data-id="${t.id}" aria-label="Role for ${esc(t.name)}" ${t.role==='Founder'?'disabled':''}>${Object.keys(settings.roles).map(r=>`<option ${r===t.role?'selected':''}>${esc(r)}</option>`).join('')}</select></td><td>${settings.roles[t.role].length} of ${PERMS.length} permissions</td><td><input type="checkbox" id="takes-${t.id}" data-act="team-takes" data-id="${t.id}" ${t.takes?'checked':''} aria-label="${esc(t.name)} takes members"></td><td class="num">${members.filter(m=>m.matchmaker===t.name).length}</td><td>${t.role==='Founder'?'':`<button class="btn ghost small" data-act="team-del" data-id="${t.id}">Remove</button>`}</td></tr>`).join('')}</tbody></table></div><div class="rowact"><button class="btn" data-act="team-add">Add a person</button></div></section>
+  <section class="card" style="grid-column:1/-1"><header><h2>Roles and permissions</h2><small>Tick what each role may do. Add as many roles as you need.</small></header><div class="tablewrap"><table><thead><tr><th>Permission</th>${Object.keys(settings.roles).map(r=>`<th>${esc(r)}${r!=='Founder'&&!settings.team.some(t=>t.role===r)?` <button class="btn ghost small" data-act="role-del" data-r="${esc(r)}" aria-label="Remove role ${esc(r)}">×</button>`:''}</th>`).join('')}</tr></thead><tbody>${PERMS.map(([k,l])=>`<tr><td>${l}</td>${Object.keys(settings.roles).map((r,ri)=>`<td><input type="checkbox" id="perm-${k}-${ri}" data-act="perm" data-r="${esc(r)}" data-k="${k}" ${settings.roles[r].includes(k)?'checked':''} ${r==='Founder'?'disabled':''} aria-label="${esc(r)}: ${l}"></td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="rowact"><button class="btn" data-act="role-add">Add a role</button></div></section>
+  <section class="card" style="grid-column:1/-1"><header><h2>Lists and dropdowns</h2><small>Add a city or a source once; it appears everywhere</small></header>${Object.entries(settings.lists).map(([name,vals],li)=>`<details class="list" ${state.openList===name?'open':''}><summary data-list="${esc(name)}">${esc(name)} <small>· ${vals.length} values</small></summary><div class="listed">${vals.map((v,i)=>`<span>${esc(v)}<button data-act="list-del" data-l="${esc(name)}" data-i="${i}" aria-label="Remove ${esc(v)}">×</button></span>`).join('')}</div><div class="addrow"><input type="text" id="add-${li}" placeholder="Add a value" aria-label="Add to ${esc(name)}"><button class="btn small" data-act="list-add" data-l="${esc(name)}" data-in="add-${li}">Add</button></div></details>`).join('')}</section></div>`;
+}
+
+function render(){
+  const counts = {enquiries:enquiries.filter(e=>!CLOSED.includes(e.status)&&!e.memberId).length, members:members.length, suggestions:suggestions.filter(s=>s.status==='To review').length, introductions:intros.length, matches:intros.filter(isMatch).length, meetings:meetings.filter(g=>g.date>=T&&g.status==='Scheduled').length};
+  $('#nav').innerHTML = VIEWS.map(([id,l])=>`${['suggestions','meetings','communications'].includes(id)?'<span class="sep"></span>':''}<a href="#${id}" ${state.view===id?'aria-current="page"':''}>${l}${counts[id]!=null?`<span class="count num">${counts[id]}</span>`:''}</a>`).join('');
+  const v = {dashboard:vDashboard, enquiries:vEnquiries, members:vMembers, suggestions:vSuggestions, introductions:vIntroductions, matches:vMatches, meetings:vMeetings, calendar:vCalendar, communications:vCommunications, records:vRecords, configuration:vConfiguration}[state.view]();
+  $('#main').innerHTML = `<div class="sample"><b>Prototype with invented people.</b> No real client is shown. Changes you make here work, but are not saved.</div>` + v;
+}
+
+/* ---------- generic form dialog ---------- */
+function openForm(title, fields, cb, submit='Save', intro=''){
+  state.formCb = cb; state.formFields = fields;
+  $('#dialog').innerHTML = `<h2>${esc(title)}</h2>${intro?`<p>${intro}</p>`:''}<form id="gen-form"><div class="form">${fields.map(f=>{ const id='g-'+f.k, v=f.val??'';
+    const ctl = f.type==='select'?`<select id="${id}">${f.opts.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`:f.type==='textarea'?`<textarea id="${id}" rows="3" ${f.req?'required':''}>${esc(v)}</textarea>`:`<input type="${f.type||'text'}" id="${id}" value="${esc(v)}" ${f.req?'required':''}>`;
+    return `<label class="${f.full?'full':''}">${esc(f.label)}${ctl}</label>`; }).join('')}</div><div class="actions"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn">${esc(submit)}</button></div></form>`;
+  $('#scrim').classList.add('open'); const first = $('#dialog input, #dialog select, #dialog textarea'); if(first) first.focus();
+}
+document.addEventListener('submit', e=>{ if(e.target.id!=='gen-form') return; e.preventDefault(); const v = {}; state.formFields.forEach(f=>v[f.k]=$('#g-'+f.k).value.trim()); $('#scrim').classList.remove('open'); const msg = state.formCb(v); render(); if(msg) toast(msg); });
+
+/* ---------- actions ---------- */
+const sel = (k,label,opts,val,full) => ({k,label,type:'select',opts,val,full});
+const ACT = {
+  customise(){ state.customise=!state.customise; },
+  'new-enquiry'(){ const L=settings.lists; openForm('New enquiry',[{k:'first',label:'First name',req:true},{k:'last',label:'Surname',req:true},{k:'email',label:'Email',type:'email',full:true},sel('city','City',L['Cities']),sel('source','Source',L['Enquiry sources']),sel('gender','Gender',['Female','Male']),sel('age','Age band',AGES),sel('form','Enquiry',['Registry','Private Search','Introductions Evening'],'Registry',true),{k:'notes',label:'Initial notes',type:'textarea',full:true}], v=>{ const id=nextId(enquiries,'E'); enquiries.push({id, date:T, name:v.first+' '+v.last, phone:'', status:'New', firstCall:'', closed:'', memberId:'', by:'Cybill Jardi', ...v}); return 'Added '+id+' · '+v.first+' '+v.last; },'Add enquiry'); return false; },
+  'open-member'(el,e){ e.preventDefault(); $('#scrim').classList.remove('open'); state.memberId=el.dataset.id; state.tab='Profile'; if(location.hash!=='#members'){ location.hash='members'; return false; } window.scrollTo(0,0); },
+  'back-members'(el,e){ e.preventDefault(); state.memberId=null; },
+  tab(el){ state.tab=el.dataset.t; },
+  rectab(el){ state.recTab=el.dataset.t; },
+  pg(el){ state.pg[el.dataset.id]=(state.pg[el.dataset.id]||0)+ +el.dataset.d; },
+  clear(el){ state.f[el.dataset.v]={q:'', when:''}; state.pg[el.dataset.v]=0; },
+  week(el){ state.week = +el.dataset.d===0?0:state.week+ +el.dataset.d; },
+  reveal(el){ const key=el.dataset.key, name=el.dataset.name; openForm('Confirm it is you',[{k:'pw',label:'Your sign-in password',type:'password',req:true,full:true}], ()=>{ state.revealed.add(key); accessLog.unshift({at:stamp(), who:'Cybill Jardi', what:'Revealed contact details', rec:key+' · '+name}); return 'Contact details shown. Recorded in the access log.'; },'Reveal',`Contact details stay hidden until you confirm your sign-in, and hide again after ${settings.privacy.revealMinutes} minutes. Every reveal is recorded. In this prototype any entry works.`); return false; },
+  'edit-member'(){ const m=mem(state.memberId), L=settings.lists; openForm('Edit '+m.name,[{k:'first',label:'First name',val:m.first,req:true},{k:'last',label:'Surname',val:m.last,req:true},sel('gender','Gender',['Female','Male'],m.gender),sel('age','Age band',AGES,m.age),sel('city','City',[...new Set([...L['Cities'],m.city])],m.city),{k:'country',label:'Country',val:m.country},{k:'profession',label:'Profession',val:m.profession},sel('prefContact','Prefers',L['Contact channels'],m.prefContact),{k:'email',label:'Email (hidden on screen)',type:'email',val:m.email},{k:'phone',label:'Phone (hidden on screen)',val:m.phone},sel('service','Service',L['Services'],m.service),sel('matchmaker','Matchmaker',matchmakers().map(t=>t.name),m.matchmaker),{k:'notes',label:'Summary note',type:'textarea',val:m.notes,full:true}], v=>{ Object.assign(m,v); return 'Saved '+m.name; }); return false; },
+  block(){ const m=mem(state.memberId); openForm('Blacklist '+m.name,[{k:'reason',label:'Reason (kept on the record)',type:'textarea',req:true,full:true}], v=>{ m.blocked=true; m.blockReason=v.reason; m.blockedOn=T; return m.name+' is blacklisted and will not be considered for a match.'; },'Blacklist','A blacklisted member is kept on file and clearly marked, is left out of suggestions and the Registry count, and cannot be placed in an introduction.'); return false; },
+  unblock(){ const m=mem(state.memberId); m.blocked=false; m.blockReason=''; toast(m.name+' is eligible again.'); },
+  'add-note'(){ const m=mem(state.memberId); openForm('Add a note for '+m.name,[sel('type','Type',settings.lists['Note types'],'Conversation Summary',true),{k:'text',label:'Note',type:'textarea',req:true,full:true}], v=>{ notes.push({id:nextId(notes,'N'), date:T, memberId:m.id, by:'Cybill Jardi', ...v}); return 'Note added.'; },'Add note'); return false; },
+  'add-comm'(){ const m=mem(state.memberId); openForm('Log a conversation with '+m.name,[{k:'date',label:'Date',type:'date',val:T,req:true},sel('dir','Direction',['Outbound','Inbound']),sel('channel','Channel',settings.lists['Contact channels']),sel('follow','Follow-up needed',['No','Yes']),{k:'subject',label:'Subject',req:true,full:true},{k:'summary',label:'Summary',type:'textarea',req:true,full:true}], v=>{ comms.push({id:nextId(comms,'C'), memberId:m.id, by:'Cybill Jardi', ...v, follow:v.follow==='Yes'}); return 'Logged. The follow-up clock for '+m.first+' has restarted.'; },'Log it'); return false; },
+  'log-call'(){ const m=mem(state.memberId); openForm('Log a call with '+m.name,[{k:'date',label:'Date',type:'date',val:T,req:true},{k:'time',label:'Time',type:'time',val:'10:00',req:true},sel('type','Type',settings.lists['Meeting types']),sel('via','How',settings.lists['Call methods outside Google']),sel('status','Result',['Held','No-show'],'Held',true),{k:'summary',label:'Summary (also saved to Communications)',type:'textarea',full:true}], v=>{ meetings.push({id:nextId(meetings,'G'), memberId:m.id, source:'Logged in CRM', date:v.date, time:v.time, type:v.type, via:v.via, status:v.status}); if(v.status==='Held') comms.push({id:nextId(comms,'C'), date:v.date, memberId:m.id, dir:'Outbound', channel:v.via==='Phone'?'Phone':'In Person', subject:v.type, summary:v.summary||'Call held.', follow:false, by:'Cybill Jardi'}); return v.status==='Held'?'Call logged. The follow-up clock for '+m.first+' has restarted.':'No-show recorded.'; },'Log call','For calls on your phone or in person. Anything booked in Google Calendar arrives here by itself.'); return false; },
+  sync(){ state.lastSync=stamp(); toast('Checked Google Calendar. No new bookings since the last check.'); },
+  'open-enquiry'(el,e){ if(e) e.preventDefault(); const q=enquiries.find(x=>x.id===el.dataset.id);
+    $('#dialog').innerHTML = `<div class="id">${q.id} · logged by ${esc(q.by)}</div><h2>${esc(q.name)}</h2><dl class="facts"><dt>Status</dt><dd>${pill(q.status)}</dd><dt>Received</dt><dd>${fmt(q.date)}</dd><dt>Enquiry</dt><dd>${esc(q.form)}</dd><dt>Source</dt><dd>${esc(q.source)}</dd><dt>City</dt><dd>${esc(q.city)}</dd><dt>Gender</dt><dd>${esc(q.gender)}</dd><dt>Age band</dt><dd>${esc(q.age)}</dd><dt>Email</dt><dd>${shown(q.id)?esc(q.email)||'—':`<span class="masked">${maskEmail(q.email)}</span>`}</dd><dt>Phone</dt><dd>${shown(q.id)?esc(q.phone)||'—':`<span class="masked">${maskPhone(q.phone)}</span>`}</dd><dt></dt><dd>${revealBtn(q.id, q.name)}</dd><dt>First call</dt><dd>${fmt(q.firstCall)}</dd><dt>Closed</dt><dd>${fmt(q.closed)}</dd></dl><p style="color:var(--ink);margin:12px 0">${esc(q.notes)}</p><div class="actions" style="flex-wrap:wrap"><button class="btn ghost" data-act="close">Close</button><button class="btn ghost" data-act="enq-edit" data-id="${q.id}">Edit</button>${q.memberId?`<button class="btn" data-act="open-member" data-id="${q.memberId}">Open member ${q.memberId}</button>`:`<button class="btn gold" data-act="enq-convert" data-id="${q.id}">Make a member</button>`}</div>`;
+    $('#scrim').classList.add('open'); return false; },
+  'enq-edit'(el){ const q=enquiries.find(x=>x.id===el.dataset.id), L=settings.lists; openForm('Edit '+q.id,[{k:'first',label:'First name',val:q.first,req:true},{k:'last',label:'Surname',val:q.last,req:true},{k:'email',label:'Email',type:'email',val:q.email},{k:'phone',label:'Phone',val:q.phone},sel('city','City',[...new Set([...L['Cities'],q.city])],q.city),sel('source','Source',[...new Set([...L['Enquiry sources'],q.source])],q.source),sel('gender','Gender',['Female','Male'],q.gender),sel('age','Age band',AGES,q.age),{k:'notes',label:'Notes',type:'textarea',val:q.notes,full:true}], v=>{ Object.assign(q,v); q.name=v.first+' '+v.last; return 'Saved '+q.id; }); return false; },
+  'enq-convert'(el){ const q=enquiries.find(x=>x.id===el.dataset.id), id=nextId(members,'M');
+    members.push(mkMember({id, first:q.first, last:q.last, gender:q.gender, age:q.age, city:q.city, country:['Lagos','Abuja'].includes(q.city)?'Nigeria':q.city==='Accra'?'Ghana':'Canada', email:q.email, phone:q.phone, prefContact:'Email', service:q.form==='Private Search'?'Private Search':'Registry', status:'In Onboarding', start:T, verification:'Not Started', verifiedOn:'', tritonRef:'', matchmaker:'Cybill Jardi', source:q.source, profession:'To confirm', notes:q.notes, blocked:false, blockReason:'', blockedOn:''}));
+    q.memberId=id; q.status='Proceeding'; $('#scrim').classList.remove('open'); state.memberId=id; state.tab='Profile'; toast(q.name+' is now member '+id+'. The enquiry stays linked.'); if(location.hash!=='#members'){ location.hash='members'; return false; } },
+  'edit-ver'(){ const m=mem(state.memberId); openForm('Verification for '+m.name,[sel('verification','Status',settings.lists['Verification statuses'],m.verification),{k:'verifiedOn',label:'Completed on',type:'date',val:m.verifiedOn},{k:'tritonRef',label:'Triton reference',val:m.tritonRef,full:true}], v=>{ Object.assign(m,v); return 'Verification updated.'; },'Save','Record the result only. The report stays with Triton Canada.'); return false; },
+  'add-payment'(){ const m=mem(state.memberId); openForm('Record a payment from '+m.name,[sel('what','For',settings.lists['Payment types'],'',true),{k:'amount',label:'Amount (CAD)',type:'number',val:settings.fees.verification,req:true},sel('status','Status',['Received','Due']),{k:'date',label:'Received on',type:'date',val:T}], v=>{ payments.push({id:nextId(payments,'P'), memberId:m.id, what:v.what, amount:+v.amount, status:v.status, date:v.status==='Received'?v.date:''}); return 'Payment recorded.'; },'Record'); return false; },
+  'pay-received'(el){ const p=payments.find(x=>x.id===el.dataset.id); p.status='Received'; p.date=T; toast(p.what+' marked received.'); },
+  'edit-intro'(el){ const x=intros.find(i=>i.id===el.dataset.id), a=mem(x.a), b=mem(x.b), R=['Pending','Yes','No'], D=['',...DEB];
+    openForm(a.first+' and '+b.first,[sel('aResp',a.first+'’s answer',R,x.aResp),sel('bResp',b.first+'’s answer',R,x.bResp),{k:'contactDate',label:'Contact exchanged on',type:'date',val:x.contactDate},{k:'meetDate',label:'First meeting on',type:'date',val:x.meetDate},{k:'cardA',label:a.first+'’s card (Canva link)',val:x.cardA},{k:'cardB',label:b.first+'’s card (Canva link)',val:x.cardB},sel('aDebrief',a.first+'’s debrief',D,x.aDebrief),sel('bDebrief',b.first+'’s debrief',D,x.bDebrief),{k:'aSaid',label:'What '+a.first+' said',type:'textarea',val:x.aSaid},{k:'bSaid',label:'What '+b.first+' said',type:'textarea',val:x.bSaid},sel('outcome','Outcome',['',...settings.lists['Introduction outcomes']],x.outcome,true)], v=>{ const was=isMatch(x); Object.assign(x,v); if(isMatch(x)&&!was){ x.matchDate=T; return 'Match made: '+a.first+' and '+b.first+'. It now appears on the Matches page.'; } if(!isMatch(x)) x.matchDate=''; return 'Introduction updated. The progress track has redrawn.'; },'Save','The progress track is drawn from these fields. Fill in what has happened and leave the rest blank.'); return false; },
+  'sug-accept'(el){ const s=suggestions.find(x=>x.id===el.dataset.id); startIntro(s.a, s.b, s.rationale, s); return false; },
+  'add-intro'(){ const ok=members.filter(m=>!m.blocked&&!['Ended','Terminated'].includes(m.status)), nm=m=>m.id+' · '+m.name; openForm('New introduction',[sel('a','First person',ok.filter(m=>m.gender==='Female').map(nm)),sel('b','Second person',ok.filter(m=>m.gender==='Male').map(nm))], v=>{ setTimeout(()=>startIntro(v.a.slice(0,5), v.b.slice(0,5), '', null), 0); },'Continue','Choose the two people. Blacklisted and ended members are not offered.'); return false; },
+  'sug-decline'(el){ const s=suggestions.find(x=>x.id===el.dataset.id); openForm('Decline this suggestion',[{k:'reason',label:'Reason (optional, helps future suggestions)',type:'textarea',full:true}], v=>{ s.status='Declined'; s.reason=v.reason; return 'Declined.'; },'Decline'); return false; },
+  'add-sug'(){ const ok=members.filter(m=>!m.blocked), nm=m=>m.id+' · '+m.name; openForm('Propose a pair',[sel('a','First person',ok.filter(m=>m.gender==='Female').map(nm)),sel('b','Second person',ok.filter(m=>m.gender==='Male').map(nm)),{k:'rationale',label:'Why these two',type:'textarea',req:true,full:true}], v=>{ suggestions.unshift({id:nextId(suggestions,'R'), date:T, a:v.a.slice(0,5), b:v.b.slice(0,5), by:'Cybill Jardi', rationale:v.rationale, grounds:[], status:'To review', reason:''}); return 'Suggestion added for review.'; },'Propose','Blacklisted members are not offered here.'); return false; },
+  'edit-contact'(el){ const c=contacts.find(x=>x.id===el.dataset.id)||{}; openForm(c.id?'Edit contact':'Add a contact',[{k:'role',label:'Role',val:c.role,req:true},{k:'name',label:'Name',val:c.name,req:true},{k:'org',label:'Organisation',val:c.org,full:true},{k:'phone',label:'Phone (hidden on screen)',val:c.phone},{k:'email',label:'Email (hidden on screen)',type:'email',val:c.email},{k:'notes',label:'Notes',type:'textarea',val:c.notes,full:true}], v=>{ if(c.id) Object.assign(c,v,{reviewed:T}); else contacts.push({id:'K'+(contacts.length+1), reviewed:T, ...v}); return 'Contact saved.'; }); return false; },
+  'backup-now'(){ backups.unshift({at:stamp(), type:'Manual', result:'Success', rows:enquiries.length+members.length+comms.length+notes.length+intros.length+meetings.length+payments.length, note:'Run by Cybill Jardi. All tabs written.'}); toast('Backup complete.'); },
+  'team-add'(){ openForm('Add a person',[{k:'name',label:'Full name',req:true,full:true},sel('role','Role',Object.keys(settings.roles).filter(r=>r!=='Founder')),sel('takes','Takes members',['Yes','No'])], v=>{ settings.team.push({id:'T'+Date.now(), name:v.name, role:v.role, takes:v.takes==='Yes', color:TEAM_COLORS[settings.team.length%TEAM_COLORS.length]}); return v.name+' added. They will get their own sign-in.'; },'Add','Each person signs in with their own account and sees only what their role allows.'); return false; },
+  'role-add'(){ openForm('Add a role',[{k:'name',label:'Role name',req:true,full:true}], v=>{ if(settings.roles[v.name]) return 'That role already exists.'; settings.roles[v.name]=['view']; return v.name+' added. Tick what it may do.'; },'Add role','For example Events Coordinator, Bookkeeper or Licensed Matchmaker.'); return false; },
+  'role-del'(el){ delete settings.roles[el.dataset.r]; },
+  'team-del'(el){ const t=settings.team.find(x=>x.id===el.dataset.id), n=members.filter(m=>m.matchmaker===t.name).length; if(n){ toast('Reassign '+t.name+'’s '+n+' member'+(n>1?'s':'')+' first.'); return false; } settings.team=settings.team.filter(x=>x!==t); },
+  'list-del'(el){ state.openList=el.dataset.l; settings.lists[el.dataset.l].splice(+el.dataset.i,1); },
+  'list-add'(el){ const v=$('#'+el.dataset.in).value.trim(); if(!v) return false; state.openList=el.dataset.l; settings.lists[el.dataset.l].push(v); toast('Added “'+v+'” to '+el.dataset.l); },
+  'w-up'(el){ return moveW(+el.dataset.i,-1); }, 'w-down'(el){ return moveW(+el.dataset.i,1); },
+  close(){ $('#scrim').classList.remove('open'); return false; },
+  soon(){ toast('This step arrives with the real build.'); return false; }
+};
+function startIntro(aId, bId, rationale, sug){ const a=mem(aId), b=mem(bId), busy=[a,b].filter(m=>intros.some(x=>(x.a===m.id||x.b===m.id)&&openIntro(x))), need=[a,b].filter(m=>!cleared(m.id));
+  const note = 'This opens the introduction. Nothing is sent to either person: you prepare the cards and send them yourself.' + (busy.length?` <b style="color:#A32626">One at a time: ${esc(busy.map(m=>m.first).join(' and '))} already ${busy.length>1?'have':'has'} an open introduction.</b>`:'') + (need.length?` ${esc(need.map(m=>m.first).join(' and '))} will need verification and the fee before contact details are exchanged.`:' Both are already verified and paid.');
+  openForm(a.first+' and '+b.first+': start the introduction',[sel('by','Matchmaker',matchmakers().map(t=>t.name),a.matchmaker,true),{k:'rationale',label:'Why this introduction (the start of your Matchmaker’s Perspective)',type:'textarea',val:rationale,req:true,full:true},{k:'cardA',label:a.first+'’s card, Canva link (can wait)'},{k:'cardB',label:b.first+'’s card, Canva link (can wait)'}], v=>{ const id=nextId(intros,'X');
+    intros.push({id, date:T, a:aId, b:bId, aResp:'Pending', bResp:'Pending', matchDate:'', contactDate:'', meetDate:'', aDebrief:'', bDebrief:'', aSaid:'', bSaid:'', outcome:'', from:sug?'From suggestion '+sug.id:'Added by hand', ...v});
+    if(sug){ sug.status='Accepted'; sug.introId=id; } state.f.int={q:''}; state.pg.int=0; if(location.hash!=='#introductions') location.hash='introductions'; return 'Introduction '+id+' opened. Next: prepare the two cards.'; },'Start introduction',note); }
+function moveW(i,d){ const j=i+d, w=settings.widgets; if(j<0||j>=w.length) return false; [w[i],w[j]]=[w[j],w[i]]; saveW(); }
+function saveW(){ try{ localStorage.setItem('tcb-widgets-2', JSON.stringify(settings.widgets.map(w=>({id:w.id,on:w.on})))); }catch(e){} }
+const CHANGE = {
+  'w-toggle'(el){ settings.widgets[+el.dataset.i].on=el.checked; saveW(); },
+  'enq-status'(el){ const q=enquiries.find(x=>x.id===el.dataset.id); q.status=el.value; q.closed=CLOSED.includes(el.value)?T:''; toast(q.id+' is now '+el.value); },
+  'm-service'(el){ const m=mem(el.dataset.id); m.service=el.value; toast(m.name+' moved to '+el.value); },
+  'm-status'(el){ const m=mem(el.dataset.id); m.status=el.value; toast(m.name+' is now '+el.value); },
+  'm-mm'(el){ const m=mem(el.dataset.id); m.matchmaker=el.value; toast(m.name+' assigned to '+el.value); },
+  'ver-status'(el){ const m=mem(el.dataset.id); m.verification=el.value; if(el.value==='Cleared'&&!m.verifiedOn) m.verifiedOn=T; toast('Verification: '+el.value); },
+  'meet-status'(el){ const g=meetings.find(x=>x.id===el.dataset.id); g.status=el.value; toast('Meeting marked '+el.value); },
+  perm(el){ const r=settings.roles[el.dataset.r], k=el.dataset.k; if(el.checked){ if(!r.includes(k)) r.push(k); } else r.splice(r.indexOf(k),1); },
+  'team-role'(el){ settings.team.find(t=>t.id===el.dataset.id).role=el.value; },
+  'team-takes'(el){ settings.team.find(t=>t.id===el.dataset.id).takes=el.checked; },
+  'cal-who'(el){ state.calWho=el.value; },
+  flt(el){ F(el.dataset.v)[el.dataset.k]=el.value; state.pg[el.dataset.v]=0; },
+  cfg(el){ const v=Math.max(0,Number(el.value)||0); settings[el.dataset.g][el.dataset.k]=v; toast('Saved. Every screen now uses '+v+'.'); return false; }
+};
+document.addEventListener('click', e=>{
+  if(e.target.id==='scrim'){ $('#scrim').classList.remove('open'); return; }
+  const navA = e.target.closest('#nav a'); if(navA && navA.getAttribute('href')===location.hash){ state.memberId=null; render(); return; }
+  const sum = e.target.closest('summary[data-list]'); if(sum){ state.openList = sum.parentElement.open?null:sum.dataset.list; return; }
+  const el = e.target.closest('[data-act]'); if(!el || !ACT[el.dataset.act] || el.disabled) return;
+  if(ACT[el.dataset.act](el,e)!==false) render();
+});
+document.addEventListener('change', e=>{ const a=e.target.dataset.act; if(CHANGE[a] && CHANGE[a](e.target)!==false) render(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.matches('tr.click')) e.target.click(); if(e.key==='Escape') $('#scrim').classList.remove('open'); });
+document.addEventListener('input', e=>{ const el=e.target; if(el.dataset.act!=='q') return; F(el.dataset.v).q=el.value; state.pg[el.dataset.v]=0; const pos=el.selectionStart, id=el.id; render(); const n=document.getElementById(id); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(x){} } });
+const tip = $('#tip');
+function showTip(e){ const t=e.target.closest&&e.target.closest('[data-tip]'); if(!t){ tip.style.display='none'; return; } tip.textContent=t.dataset.tip; tip.style.display='block'; tip.style.left=Math.min(e.clientX+12, innerWidth-tip.offsetWidth-8)+'px'; tip.style.top=Math.max(8,e.clientY-tip.offsetHeight-10)+'px'; }
+document.addEventListener('mousemove', showTip); document.addEventListener('click', showTip);
+route();
+</script>
+</body>
+</html>

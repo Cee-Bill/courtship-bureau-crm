@@ -1,0 +1,19 @@
+{
+  "name": "courtship-bureau-crm",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "dev": "wrangler pages dev public --port 8788",
+    "db:local": "wrangler d1 execute courtship-bureau-crm --local --file db/schema.sql && wrangler d1 execute courtship-bureau-crm --local --file db/seed.sql",
+    "seed": "node scripts/make-seed.mjs",
+    "test": "node test/api.test.mjs http://localhost:8788"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "wrangler": "^4.166.0"
+  },
+  "private": true,
+  "type": "module"
+}
