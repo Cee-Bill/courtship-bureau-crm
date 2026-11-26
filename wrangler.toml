@@ -5,7 +5,7 @@ pages_build_output_dir = "public"
 [[d1_databases]]
 binding = "DB"
 database_name = "courtship-bureau-crm"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"   # filled in when the database is created in Cloudflare
+database_id = "46a9572e-2bd2-434d-9288-714e4d4ea886"   # created 2026-11-26, region WNAM
 
 # Set in the Cloudflare dashboard (never in this file):
 #   DATA_KEY            secret, 32 random bytes in base64 — encrypts emails and phone numbers
