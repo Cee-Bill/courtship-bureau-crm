@@ -126,3 +126,7 @@ INSERT INTO lists(list_name, value, position) VALUES ('Incident types', 'B - Mem
 INSERT INTO lists(list_name, value, position) VALUES ('Incident types', 'C - Misconduct Allegation', 2);
 INSERT INTO lists(list_name, value, position) VALUES ('Incident types', 'D - Safety Concern', 3);
 INSERT INTO lists(list_name, value, position) VALUES ('Incident types', 'Other', 4);
+INSERT INTO lists(list_name, value, position) VALUES ('Incident severities', 'Low', 0);
+INSERT INTO lists(list_name, value, position) VALUES ('Incident severities', 'Medium', 1);
+INSERT INTO lists(list_name, value, position) VALUES ('Incident severities', 'High', 2);
+INSERT INTO lists(list_name, value, position) VALUES ('Incident severities', 'Critical', 3);

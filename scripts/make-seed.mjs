@@ -26,7 +26,8 @@ const lists = {
   'Payment types': ['Verification fee','Private Search · instalment 1 of 3','Private Search · instalment 2 of 3','Private Search · instalment 3 of 3','Introductions Evening ticket','Other'],
   'Introduction outcomes': ['Continuing','Closed - Mutual No','Closed - Mixed','Closed - Unresponsive','Withdrawn'],
   'Sensitive document types': ['ID Document','Signed Service Agreement','Signed Consent Form','Signed Code of Conduct','Financial Record','Other Sensitive'],
-  'Incident types': ['A - Data/Security Breach','B - Member Complaint','C - Misconduct Allegation','D - Safety Concern','Other']
+  'Incident types': ['A - Data/Security Breach','B - Member Complaint','C - Misconduct Allegation','D - Safety Concern','Other'],
+  'Incident severities': ['Low','Medium','High','Critical']
 };
 let sql = '-- Starting configuration. Safe to run once on an empty database.\n';
 for (const [n, p] of Object.entries(roles)) sql += `INSERT INTO roles(name, permissions) VALUES (${q(n)}, ${q(JSON.stringify(p))});\n`;

@@ -6,6 +6,7 @@ const check = (name, ok, detail = '') => { ok ? pass++ : failn++; console.log((o
 
 let r = await call('GET', 'bootstrap');
 check('bootstrap loads for the founder', r.status === 200 && r.data.me.role === 'Founder' && r.data.lists['Cities'].length === 7 && r.data.settings['followup.due'] === 14, r);
+check('incident severities list is seeded', JSON.stringify(r.data.lists['Incident severities']) === JSON.stringify(['Low', 'Medium', 'High', 'Critical']), r.data.lists['Incident severities']);
 
 r = await call('POST', 'enquiries', { received_on: '2026-11-21', first_name: 'Test', last_name: 'Person', email: 'test.person@example.com', phone: '403-555-0199', city: 'Calgary', source: 'Website Form', form: 'Registry', gender: 'Female', age_band: '30-34' });
 const enq = r.data;
